@@ -1,0 +1,53 @@
+export const IMAGE_FORMATS = ['png', 'jpg', 'svg'] as const;
+
+export type ImageFormat = (typeof IMAGE_FORMATS)[number];
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+// Размеры PNG лежат в чанке IHDR сразу после 8-байтовой сигнатуры и заголовка чанка.
+function readPngSize(data: Buffer): Size {
+  return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
+}
+
+// SOF0..SOF15, кроме DHT (C4), JPG (C8) и DAC (CC), которые делят с ними диапазон кодов.
+function isStartOfFrame(marker: number): boolean {
+  return marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+}
+
+function readJpgSize(data: Buffer): Size {
+  let offset = 2;
+  while (offset + 9 <= data.length) {
+    if (data[offset] !== 0xff) {
+      break;
+    }
+    const marker = data.readUInt8(offset + 1);
+    if (isStartOfFrame(marker)) {
+      return { width: data.readUInt16BE(offset + 7), height: data.readUInt16BE(offset + 5) };
+    }
+    offset += 2 + data.readUInt16BE(offset + 2);
+  }
+  throw new Error('jpeg without SOF marker');
+}
+
+function readSvgSize(data: Buffer): Size {
+  const tag = /<svg\b[^>]*>/.exec(data.toString('utf8'))?.[0];
+  const width = tag && /\swidth="([\d.]+)"/.exec(tag)?.[1];
+  const height = tag && /\sheight="([\d.]+)"/.exec(tag)?.[1];
+  if (!width || !height) {
+    throw new Error('svg without width/height attributes');
+  }
+  return { width: Number(width), height: Number(height) };
+}
+
+const READERS: Record<ImageFormat, (data: Buffer) => Size> = {
+  png: readPngSize,
+  jpg: readJpgSize,
+  svg: readSvgSize,
+};
+
+export function readImageSize(format: ImageFormat, data: Buffer): Size {
+  return READERS[format](data);
+}

@@ -1,5 +1,8 @@
 import type { BaseNode, PluginAPI } from '@figma/plugin-typings/plugin-api-standalone.js';
+import { z } from 'zod';
+import { readImageSize, type ImageFormat, type Size } from '../images/image-size.ts';
 import {
+  FigmaNodeExportError,
   FigmaNodeNotFoundError,
   FigmaNodeNotRenderableError,
   type NotRenderableReason,
@@ -7,10 +10,10 @@ import {
 import type { FigmaTabPool } from './figma-tab-pool.ts';
 import { normalizeNodeId } from './node-id.ts';
 
-export interface Size {
-  width: number;
-  height: number;
-}
+export const MIN_EXPORT_SCALE = 0.01;
+export const MAX_EXPORT_SCALE = 4;
+
+export const exportScaleSchema = z.number().min(MIN_EXPORT_SCALE).max(MAX_EXPORT_SCALE);
 
 export interface RenderableNode {
   id: string;
@@ -20,11 +23,16 @@ export interface RenderableNode {
   renderSize: Size;
 }
 
-export interface PngImage {
-  data: string;
-  width: number;
-  height: number;
+export interface ExportOptions {
+  format: ImageFormat;
+  scale: number;
 }
+
+export interface ExportedImage extends Size {
+  data: Buffer;
+}
+
+const PLUGIN_EXPORT_FORMATS = { png: 'PNG', jpg: 'JPG', svg: 'SVG' } as const;
 
 // In-page функции сериализуются через toString и выполняются во вкладке Figma,
 // поэтому не могут ссылаться на импорты и другие функции модуля.
@@ -85,27 +93,27 @@ async function inspectRenderableInPage(
   };
 }
 
-async function exportPngInPage(
+async function exportInPage(
   figma: PluginAPI,
-  { nodeId, scale }: { nodeId: string; scale: number }
-): Promise<PngImage | null> {
+  { nodeId, format, scale }: { nodeId: string; format: 'PNG' | 'JPG' | 'SVG'; scale: number }
+): Promise<
+  { data: string } | { error: 'not-found' } | { error: 'export-failed'; message: string }
+> {
   const node = await figma.getNodeByIdAsync(nodeId);
   if (!node || !('exportAsync' in node)) {
-    return null;
+    return { error: 'not-found' };
   }
 
-  const bytes = await node.exportAsync({
-    format: 'PNG',
-    constraint: { type: 'SCALE', value: scale },
-  });
-  // Размеры PNG лежат в чанке IHDR сразу после 8-байтовой сигнатуры и заголовка чанка.
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  try {
+    const bytes =
+      format === 'SVG'
+        ? await node.exportAsync({ format })
+        : await node.exportAsync({ format, constraint: { type: 'SCALE', value: scale } });
 
-  return {
-    data: figma.base64Encode(bytes),
-    width: view.getUint32(16),
-    height: view.getUint32(20),
-  };
+    return { data: figma.base64Encode(bytes) };
+  } catch (error) {
+    return { error: 'export-failed', message: String(error) };
+  }
 }
 
 export class FigmaNodes {
@@ -126,11 +134,27 @@ export class FigmaNodes {
     return result;
   }
 
-  async exportPng(fileKey: string, node: RenderableNode, scale: number): Promise<PngImage> {
-    const image = await this.#tabs.evaluate(fileKey, exportPngInPage, { nodeId: node.id, scale });
-    if (!image) {
-      throw new FigmaNodeNotFoundError(fileKey, node.id);
+  async export(
+    fileKey: string,
+    node: RenderableNode,
+    { format, scale }: ExportOptions
+  ): Promise<ExportedImage> {
+    const result = await this.#tabs.evaluate(fileKey, exportInPage, {
+      nodeId: node.id,
+      format: PLUGIN_EXPORT_FORMATS[format],
+      scale,
+    });
+    if ('error' in result) {
+      throw result.error === 'not-found'
+        ? new FigmaNodeNotFoundError(fileKey, node.id)
+        : new FigmaNodeExportError(node.id, [result.message]);
     }
-    return image;
+
+    const data = Buffer.from(result.data, 'base64');
+    try {
+      return { data, ...readImageSize(format, data) };
+    } catch (error) {
+      throw new FigmaNodeExportError(node.id, [], { cause: error });
+    }
   }
 }

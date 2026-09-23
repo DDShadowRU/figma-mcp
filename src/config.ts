@@ -1,5 +1,5 @@
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { z } from 'zod';
 
 export const SERVER_NAME = 'figma-mcp';
@@ -14,6 +14,11 @@ export const PORT = z.coerce
   .default(3777)
   .parse(process.env.FIGMA_MCP_PORT || undefined);
 
+export const GPU = z
+  .stringbool()
+  .default(true)
+  .parse(process.env.FIGMA_MCP_GPU || undefined);
+
 export const TAB_IDLE_TTL_MS = 10 * 60_000;
 export const TAB_LOAD_TIMEOUT_MS = 90_000;
 
@@ -21,4 +26,8 @@ export const PROFILE_DIR = join(
   process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'),
   SERVER_NAME,
   'chrome-profile'
+);
+
+export const ASSETS_DIR = resolve(
+  process.env.FIGMA_MCP_ASSETS_DIR || join(tmpdir(), SERVER_NAME, 'assets')
 );

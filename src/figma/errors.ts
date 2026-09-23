@@ -27,7 +27,11 @@ export class FigmaFileUnavailableError extends PublicError {
   }
 }
 
-export class FigmaNodeNotFoundError extends PublicError {
+export class FigmaNodeError extends PublicError {
+  override name = 'FigmaNodeError';
+}
+
+export class FigmaNodeNotFoundError extends FigmaNodeError {
   override name = 'FigmaNodeNotFoundError';
 
   constructor(fileKey: string, nodeId: string) {
@@ -44,11 +48,19 @@ const NOT_RENDERABLE_MESSAGES: Record<NotRenderableReason, (nodeId: string) => s
   empty: (nodeId) => `У ноды ${nodeId} нет видимого содержимого.`,
 };
 
-export class FigmaNodeNotRenderableError extends PublicError {
+export class FigmaNodeNotRenderableError extends FigmaNodeError {
   override name = 'FigmaNodeNotRenderableError';
 
   constructor(nodeId: string, reason: NotRenderableReason) {
     super(NOT_RENDERABLE_MESSAGES[reason](nodeId));
+  }
+}
+
+export class FigmaNodeExportError extends FigmaNodeError {
+  override name = 'FigmaNodeExportError';
+
+  constructor(nodeId: string, details: string[] = [], options?: ErrorOptions) {
+    super(`Не удалось экспортировать ноду ${nodeId}.`, details, options);
   }
 }
 

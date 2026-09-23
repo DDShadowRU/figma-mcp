@@ -1,5 +1,14 @@
+import { AssetStore } from './assets/asset-store.ts';
 import { BrowserManager } from './browser/browser-manager.ts';
-import { HOST, PORT, PROFILE_DIR, TAB_IDLE_TTL_MS, TAB_LOAD_TIMEOUT_MS } from './config.ts';
+import {
+  ASSETS_DIR,
+  GPU,
+  HOST,
+  PORT,
+  PROFILE_DIR,
+  TAB_IDLE_TTL_MS,
+  TAB_LOAD_TIMEOUT_MS,
+} from './config.ts';
 import { FigmaNodes } from './figma/figma-nodes.ts';
 import { FigmaTabLoader } from './figma/figma-tab-loader.ts';
 import { FigmaTabPool } from './figma/figma-tab-pool.ts';
@@ -7,7 +16,7 @@ import { createHttpApp } from './http/app.ts';
 import { formatError, log } from './logger.ts';
 
 async function main(): Promise<void> {
-  const browsers = new BrowserManager({ profileDir: PROFILE_DIR, headless: true });
+  const browsers = new BrowserManager({ profileDir: PROFILE_DIR, headless: true, gpu: GPU });
   const tabs = new FigmaTabPool({
     factory: new FigmaTabLoader(browsers, { loadTimeoutMs: TAB_LOAD_TIMEOUT_MS }),
     idleTtlMs: TAB_IDLE_TTL_MS,
@@ -18,7 +27,8 @@ async function main(): Promise<void> {
     },
   });
   const nodes = new FigmaNodes(tabs);
-  const app = createHttpApp({ tabs, nodes, browsers, port: PORT });
+  const assets = new AssetStore(ASSETS_DIR);
+  const app = createHttpApp({ tabs, nodes, assets, browsers, port: PORT });
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {

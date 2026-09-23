@@ -3,15 +3,18 @@ import { launch, type Browser, type Page } from 'puppeteer-core';
 export interface ChromeOptions {
   profileDir: string;
   headless: boolean;
+  gpu?: boolean;
 }
 
-export function launchChrome({ profileDir, headless }: ChromeOptions): Promise<Browser> {
+export function launchChrome({ profileDir, headless, gpu }: ChromeOptions): Promise<Browser> {
   return launch({
     channel: 'chrome',
     userDataDir: profileDir,
     headless,
     defaultViewport: headless ? { width: 1600, height: 900 } : null,
-    args: ['--password-store=basic'],
+    // Headless Chrome по умолчанию рендерит WebGL программно через SwiftShader.
+    // Без драйвера GPU с этим флагом WebGL пропадает совсем, фолбэка нет.
+    args: ['--password-store=basic', ...(gpu ? ['--enable-gpu'] : [])],
     handleSIGINT: false,
     handleSIGTERM: false,
     handleSIGHUP: false,
