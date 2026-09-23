@@ -27,6 +27,31 @@ export class FigmaFileUnavailableError extends PublicError {
   }
 }
 
+export class FigmaNodeNotFoundError extends PublicError {
+  override name = 'FigmaNodeNotFoundError';
+
+  constructor(fileKey: string, nodeId: string) {
+    super(`Нода ${nodeId} не найдена в файле ${fileKey}.`);
+  }
+}
+
+export type NotRenderableReason = 'not-exportable' | 'hidden' | 'empty';
+
+const NOT_RENDERABLE_MESSAGES: Record<NotRenderableReason, (nodeId: string) => string> = {
+  'not-exportable': (nodeId) => `Ноду ${nodeId} нельзя отрендерить, укажи страницу или слой.`,
+  hidden: (nodeId) =>
+    `Нода ${nodeId} скрыта или лежит внутри скрытого слоя, отрендерить её нельзя.`,
+  empty: (nodeId) => `У ноды ${nodeId} нет видимого содержимого.`,
+};
+
+export class FigmaNodeNotRenderableError extends PublicError {
+  override name = 'FigmaNodeNotRenderableError';
+
+  constructor(nodeId: string, reason: NotRenderableReason) {
+    super(NOT_RENDERABLE_MESSAGES[reason](nodeId));
+  }
+}
+
 export class FigmaLoadError extends PublicError {
   override name = 'FigmaLoadError';
 

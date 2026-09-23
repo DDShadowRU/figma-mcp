@@ -28,7 +28,7 @@ export function registerGetFileNameTool(server: McpServer, { tabs }: ToolDeps): 
     },
     mcpTool('get_file_name', async ({ fileKey }) => {
       const name = await tabs.evaluate(fileKey, (figma) => figma.root.name);
-      return { fileKey, name };
+      return { structured: { fileKey, name } };
     })
   );
 }

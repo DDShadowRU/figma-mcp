@@ -1,20 +1,25 @@
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { CallToolResult, ContentBlock } from '@modelcontextprotocol/sdk/types.js';
 import { PublicError } from '../errors.ts';
 import { formatError, log } from '../logger.ts';
 
 const INTERNAL_ERROR = 'Внутренняя ошибка сервера figma-mcp, попробуй ещё раз.';
 
+export interface ToolResult<T extends Record<string, unknown>> {
+  structured: T;
+  content?: ContentBlock[];
+}
+
 export function mcpTool<A, T extends Record<string, unknown>>(
   name: string,
-  handler: (args: A) => Promise<T>
+  handler: (args: A) => Promise<ToolResult<T>>
 ): (args: A) => Promise<CallToolResult> {
   return async (args) => {
     try {
-      const result = await handler(args);
+      const { structured, content = [] } = await handler(args);
 
       return {
-        content: [{ type: 'text', text: JSON.stringify(result) }],
-        structuredContent: result,
+        content: [...content, { type: 'text', text: JSON.stringify(structured) }],
+        structuredContent: structured,
       };
     } catch (error) {
       log(`${name} failed: ${formatError(error)}`);

@@ -1,5 +1,6 @@
 import { BrowserManager } from './browser/browser-manager.ts';
 import { HOST, PORT, PROFILE_DIR, TAB_IDLE_TTL_MS, TAB_LOAD_TIMEOUT_MS } from './config.ts';
+import { FigmaNodes } from './figma/figma-nodes.ts';
 import { FigmaTabLoader } from './figma/figma-tab-loader.ts';
 import { FigmaTabPool } from './figma/figma-tab-pool.ts';
 import { createHttpApp } from './http/app.ts';
@@ -16,7 +17,8 @@ async function main(): Promise<void> {
         .catch((error: unknown) => log(`browser close failed: ${formatError(error)}`));
     },
   });
-  const app = createHttpApp({ tabs, browsers, port: PORT });
+  const nodes = new FigmaNodes(tabs);
+  const app = createHttpApp({ tabs, nodes, browsers, port: PORT });
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {

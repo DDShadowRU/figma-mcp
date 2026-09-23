@@ -1,8 +1,9 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { debugApi, type DebugApiDeps } from './debug-api.ts';
+import type { ToolDeps } from '../mcp/server.ts';
 import { mcpRoutes } from './mcp-routes.ts';
 
-export interface HttpAppDeps extends DebugApiDeps {
+export interface HttpAppDeps extends DebugApiDeps, ToolDeps {
   port: number;
 }
 
