@@ -1,0 +1,46 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev: watch",
+      "type": "shell",
+      "command": "pnpm dev",
+      "icon": { "id": "play" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "runOptions": { "instanceLimit": 1 },
+      "presentation": {
+        "panel": "dedicated",
+        "group": "figma-mcp",
+        "clear": true
+      }
+    },
+    {
+      "label": "check & build",
+      "type": "shell",
+      "command": "pnpm typecheck && pnpm build",
+      "icon": { "id": "rocket" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$tsc"],
+      "presentation": {
+        "panel": "dedicated",
+        "group": "figma-mcp",
+        "clear": true
+      }
+    },
+    {
+      "label": "inspector",
+      "type": "shell",
+      "command": "pnpm inspect",
+      "icon": { "id": "plug" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "runOptions": { "instanceLimit": 1 },
+      "presentation": {
+        "panel": "dedicated",
+        "group": "figma-mcp",
+        "clear": true
+      }
+    }
+  ]
+}
