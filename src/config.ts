@@ -1,0 +1,24 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { z } from 'zod';
+
+export const SERVER_NAME = 'figma-mcp';
+export const SERVER_VERSION = '0.1.0';
+
+export const HOST = '127.0.0.1';
+export const PORT = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(65535)
+  .default(3777)
+  .parse(process.env.FIGMA_MCP_PORT || undefined);
+
+export const TAB_IDLE_TTL_MS = 10 * 60_000;
+export const TAB_LOAD_TIMEOUT_MS = 90_000;
+
+export const PROFILE_DIR = join(
+  process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'),
+  SERVER_NAME,
+  'chrome-profile'
+);

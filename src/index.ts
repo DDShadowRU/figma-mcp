@@ -1,26 +1,43 @@
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { createServer, SERVER_NAME } from './server.ts';
-
-function log(message: string): void {
-  process.stderr.write(`[${SERVER_NAME}] ${message}\n`);
-}
+import { BrowserManager } from './browser/browser-manager.ts';
+import { HOST, PORT, PROFILE_DIR, TAB_IDLE_TTL_MS, TAB_LOAD_TIMEOUT_MS } from './config.ts';
+import { FigmaTabLoader } from './figma/figma-tab-loader.ts';
+import { FigmaTabPool } from './figma/figma-tab-pool.ts';
+import { createHttpApp } from './http/app.ts';
+import { formatError, log } from './logger.ts';
 
 async function main(): Promise<void> {
-  const server = createServer();
-  const transport = new StdioServerTransport();
+  const browsers = new BrowserManager({ profileDir: PROFILE_DIR, headless: true });
+  const tabs = new FigmaTabPool({
+    factory: new FigmaTabLoader(browsers, { loadTimeoutMs: TAB_LOAD_TIMEOUT_MS }),
+    idleTtlMs: TAB_IDLE_TTL_MS,
+    onEmpty: () => {
+      browsers
+        .close()
+        .catch((error: unknown) => log(`browser close failed: ${formatError(error)}`));
+    },
+  });
+  const app = createHttpApp({ tabs, browsers, port: PORT });
 
-  const shutdown = (signal: string) => {
+  let shuttingDown = false;
+  const shutdown = async (signal: string) => {
+    if (shuttingDown) {
+      return;
+    }
+    shuttingDown = true;
     log(`received ${signal}`);
-    void server.close().finally(() => process.exit(0));
+    await app.close();
+    await tabs.closeAll();
+    await browsers.close();
+    process.exit(0);
   };
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
-  await server.connect(transport);
-  log(`server started`);
+  await app.listen({ host: HOST, port: PORT });
+  log(`listening on http://${HOST}:${PORT} (mcp: /mcp, debug: /api)`);
 }
 
 main().catch((error: unknown) => {
-  log(`fatal error: ${error instanceof Error ? error.stack : String(error)}`);
+  log(`fatal error: ${formatError(error)}`);
   process.exit(1);
 });

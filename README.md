@@ -1,15 +1,17 @@
 # figma-mcp
 
-MCP-сервер для работы с Figma
+MCP-сервер для работы с Figma через Plugin API.
 
 ## Команды
 
 ```bash
 pnpm install
-pnpm build       # сборка в dist/index.js
+pnpm figma-login # один раз: вход в Figma в отдельном профиле Chrome
+pnpm build       # сборка в dist/
+pnpm start       # запуск демона из dist/
 pnpm dev         # node --watch src/index.ts, без сборки
 pnpm typecheck   # tsc --noEmit
-pnpm inspect     # MCP Inspector
+pnpm inspect     # MCP Inspector, подключается к запущенному демону
 pnpm lint        # eslint, lint:fix с автоисправлением
 pnpm format      # prettier --write, format:check только проверка
 ```
@@ -20,9 +22,27 @@ pnpm format      # prettier --write, format:check только проверка
 {
   "mcpServers": {
     "figma-mcp": {
-      "command": "node",
-      "args": ["/path/to/server/figma-mcp/dist/index.js"]
+      "type": "http",
+      "url": "http://127.0.0.1:3777/mcp"
     }
   }
 }
+```
+
+## Отладочный API
+
+| Метод  | Путь                            | Описание                                                   |
+| ------ | ------------------------------- | ---------------------------------------------------------- |
+| GET    | `/api/health`                   | запущен ли Chrome, число вкладок                           |
+| GET    | `/api/tabs`                     | список вкладок со временем последнего обращения            |
+| POST   | `/api/tabs`                     | `{ "fileKey": "<fileKey>" }`: открыть или продлить         |
+| DELETE | `/api/tabs`                     | закрыть все вкладки                                        |
+| DELETE | `/api/tabs/:fileKey`            | закрыть вкладку                                            |
+| POST   | `/api/tabs/:fileKey/eval`       | `{ "code": "return figma.root.name" }`: тело async-функции |
+| GET    | `/api/tabs/:fileKey/screenshot` | PNG открытой вкладки                                       |
+
+```bash
+curl -s -X POST localhost:3777/api/tabs/<fileKey>/eval \
+  -H 'content-type: application/json' \
+  -d '{"code":"return figma.currentPage.children.map((n) => n.name)"}'
 ```

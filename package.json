@@ -11,9 +11,11 @@
   },
   "scripts": {
     "build": "tsdown",
+    "start": "node dist/index.js",
     "dev": "node --watch src/index.ts",
+    "figma-login": "node src/login.ts",
     "typecheck": "tsc --noEmit",
-    "inspect": "pnpm dlx @modelcontextprotocol/inspector node dist/index.js",
+    "inspect": "pnpm dlx @modelcontextprotocol/inspector --transport http --server-url http://127.0.0.1:3777/mcp",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -22,6 +24,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
+    "fastify": "^5.12.5",
+    "puppeteer-core": "^25.11.0",
     "zod": "^4.4.3"
   },
   "lint-staged": {
@@ -37,6 +41,7 @@
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
     "@eslint/js": "^10.0.1",
+    "@figma/plugin-typings": "^1.138.0",
     "@types/node": "^26.2.0",
     "@typescript/native": "npm:typescript@^7.0.2",
     "eslint": "^10.11.0",
