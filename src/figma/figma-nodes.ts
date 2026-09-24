@@ -1,14 +1,17 @@
 import type { BaseNode, PluginAPI } from '@figma/plugin-typings/plugin-api-standalone.js';
 import { z } from 'zod';
-import { readImageSize, type ExportFormat, type Size } from '../images/image-size.ts';
+import type { Size } from '../geometry.ts';
+import { readImageSize, type ExportFormat } from '../images/image-format.ts';
 import {
+  FigmaDesignUnavailableError,
   FigmaNodeExportError,
   FigmaNodeNotFoundError,
   FigmaNodeNotRenderableError,
+  type DesignUnavailableReason,
   type NotRenderableReason,
 } from './errors.ts';
-import type { FigmaTabPool } from './figma-tab-pool.ts';
-import { normalizeNodeId } from './node-id.ts';
+import type { FigmaTabPool } from './figma-tab.ts';
+import { normalizeNodeId } from './identifiers.ts';
 
 export const MIN_EXPORT_SCALE = 0.01;
 export const MAX_EXPORT_SCALE = 4;
@@ -30,6 +33,11 @@ export interface ExportOptions {
 
 export interface ExportedImage extends Size {
   data: Buffer;
+}
+
+export interface ExportedDesign {
+  nodeId: string;
+  data: unknown;
 }
 
 const PLUGIN_EXPORT_FORMATS = { png: 'PNG', jpg: 'JPG', svg: 'SVG' } as const;
@@ -93,7 +101,7 @@ async function inspectRenderableInPage(
   };
 }
 
-async function exportInPage(
+async function exportImageInPage(
   figma: PluginAPI,
   { nodeId, format, scale }: { nodeId: string; format: 'PNG' | 'JPG' | 'SVG'; scale: number }
 ): Promise<
@@ -111,6 +119,35 @@ async function exportInPage(
         : await node.exportAsync({ format, constraint: { type: 'SCALE', value: scale } });
 
     return { data: figma.base64Encode(bytes) };
+  } catch (error) {
+    return { error: 'export-failed', message: String(error) };
+  }
+}
+
+// Объект отдаётся строкой: сериализация CDP для объектов в разы медленнее JSON.stringify,
+// на странице из сотен экранов это секунды.
+async function exportDesignInPage(
+  figma: PluginAPI,
+  nodeId: string
+): Promise<
+  | { id: string; json: string }
+  | { error: 'not-found' | DesignUnavailableReason }
+  | { error: 'export-failed'; message: string }
+> {
+  const node = await figma.getNodeByIdAsync(nodeId);
+  if (!node) {
+    return { error: 'not-found' };
+  }
+  if (!('exportAsync' in node)) {
+    return { error: 'not-exportable' };
+  }
+  if ('visible' in node && !node.visible) {
+    return { error: 'hidden' };
+  }
+
+  try {
+    const data = await node.exportAsync({ format: 'JSON_REST_V1' });
+    return { id: node.id, json: JSON.stringify(data) };
   } catch (error) {
     return { error: 'export-failed', message: String(error) };
   }
@@ -134,12 +171,12 @@ export class FigmaNodes {
     return result;
   }
 
-  async export(
+  async exportImage(
     fileKey: string,
     node: RenderableNode,
     { format, scale }: ExportOptions
   ): Promise<ExportedImage> {
-    const result = await this.#tabs.evaluate(fileKey, exportInPage, {
+    const result = await this.#tabs.evaluate(fileKey, exportImageInPage, {
       nodeId: node.id,
       format: PLUGIN_EXPORT_FORMATS[format],
       scale,
@@ -156,5 +193,22 @@ export class FigmaNodes {
     } catch (error) {
       throw new FigmaNodeExportError(node.id, [], { cause: error });
     }
+  }
+
+  async exportDesign(fileKey: string, nodeId: string): Promise<ExportedDesign> {
+    const id = normalizeNodeId(nodeId);
+    const result = await this.#tabs.evaluate(fileKey, exportDesignInPage, id);
+    if ('error' in result) {
+      switch (result.error) {
+        case 'not-found':
+          throw new FigmaNodeNotFoundError(fileKey, id);
+        case 'export-failed':
+          throw new FigmaNodeExportError(id, [result.message]);
+        default:
+          throw new FigmaDesignUnavailableError(id, result.error);
+      }
+    }
+
+    return { nodeId: result.id, data: JSON.parse(result.json) };
   }
 }

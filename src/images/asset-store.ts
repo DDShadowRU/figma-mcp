@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ExportFormat, RasterFormat } from '../images/image-size.ts';
+import type { ExportFormat, RasterFormat } from './image-format.ts';
 
 const MAX_SLUG_LENGTH = 48;
 

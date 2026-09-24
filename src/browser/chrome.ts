@@ -21,7 +21,7 @@ export function launchChrome({ profileDir, headless, gpu }: ChromeOptions): Prom
   });
 }
 
-export class BrowserManager {
+export class Chrome {
   readonly #options: ChromeOptions;
   #browser?: Promise<Browser>;
   #closing: Promise<void> = Promise.resolve();
@@ -56,6 +56,7 @@ export class BrowserManager {
     // Фоновые вкладки headless Chrome скрыты и не получают кадров рендера,
     // а exportAsync в Figma ждёт кадр. Каждая страница в своём окне остаётся видимой.
     const page = await browser.newPage({ type: 'window' });
+    // CloudFront Figma отвечает 403 на любой запрос с HeadlessChrome в User-Agent.
     this.#userAgent ??= (await browser.userAgent()).replace('HeadlessChrome', 'Chrome');
     await page.setUserAgent({ userAgent: this.#userAgent });
 

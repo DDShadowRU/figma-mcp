@@ -1,9 +1,9 @@
 import Fastify, { type FastifyInstance } from 'fastify';
-import { debugApi, type DebugApiDeps } from './debug-api.ts';
 import type { ToolDeps } from '../mcp/server.ts';
+import { debugRoutes, type DebugRoutesDeps } from './debug-routes.ts';
 import { mcpRoutes } from './mcp-routes.ts';
 
-export interface HttpAppDeps extends DebugApiDeps, ToolDeps {
+export interface HttpAppDeps extends DebugRoutesDeps, ToolDeps {
   port: number;
 }
 
@@ -18,7 +18,7 @@ export function createHttpApp({ port, ...deps }: HttpAppDeps): FastifyInstance {
   });
 
   app.register(mcpRoutes(deps));
-  app.register(debugApi(deps), { prefix: '/api' });
+  app.register(debugRoutes(deps), { prefix: '/api' });
 
   return app;
 }

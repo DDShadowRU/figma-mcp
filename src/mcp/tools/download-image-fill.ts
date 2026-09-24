@@ -1,9 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { imageRefSchema } from '../../figma/figma-images.ts';
-import { fileKeySchema } from '../../figma/file-key.ts';
-import { runBatch } from '../batch.ts';
-import { mcpTool } from '../mcp-tool.ts';
+import { fileKeySchema, imageRefSchema } from '../../figma/identifiers.ts';
+import { runBatch, toolHandler } from '../tool-handler.ts';
 import type { ToolDeps } from '../server.ts';
 
 const MAX_IMAGES = 5;
@@ -48,12 +46,9 @@ export function registerDownloadImageFillTool(
         idempotentHint: true,
       },
     },
-    mcpTool('download_image_fill', async ({ fileKey, imageRefs }) => {
+    toolHandler('download_image_fill', async ({ fileKey, imageRefs }) => {
       const structured = await runBatch(
-        'download_image_fill',
-        fileKey,
-        'imageRef',
-        imageRefs,
+        { tool: 'download_image_fill', fileKey, idKey: 'imageRef', ids: imageRefs },
         async (imageRef) => {
           const image = await images.read(fileKey, imageRef);
           const path = await assets.saveImageFill(

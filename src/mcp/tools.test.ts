@@ -11,7 +11,7 @@ import {
   FigmaNodeNotFoundError,
   FigmaNodeNotRenderableError,
 } from '../figma/errors.ts';
-import { fileUrl } from '../figma/file-key.ts';
+import { fileUrl } from '../figma/identifiers.ts';
 import {
   fakeFigma,
   fakeFigmaWithImages,
@@ -20,7 +20,7 @@ import {
   type FakeFigma,
 } from '../../test/support/fake-figma.ts';
 import { connectClient } from '../../test/support/mcp-harness.ts';
-import { INTERNAL_ERROR } from './mcp-tool.ts';
+import { INTERNAL_ERROR } from './tool-handler.ts';
 
 const FILE_KEY = 'TestFileKey0';
 

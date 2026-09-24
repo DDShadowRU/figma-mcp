@@ -7,3 +7,7 @@ export class PublicError extends Error {
     this.details = details;
   }
 }
+
+export class ItemError extends PublicError {
+  override name = 'ItemError';
+}

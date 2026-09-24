@@ -1,10 +1,8 @@
 import type { PluginAPI } from '@figma/plugin-typings/plugin-api-standalone.js';
-import { z } from 'zod';
-import { detectImageFormat, type RasterFormat, type Size } from '../images/image-size.ts';
+import type { Size } from '../geometry.ts';
+import { detectImageFormat, type RasterFormat } from '../images/image-format.ts';
 import { FigmaImageFormatError, FigmaImageNotFoundError } from './errors.ts';
-import type { FigmaTabPool } from './figma-tab-pool.ts';
-
-export const imageRefSchema = z.string().regex(/^[0-9a-f]{40}$/, 'imageRef из get_design');
+import type { FigmaTabPool } from './figma-tab.ts';
 
 interface ImageFill extends Size {
   data: Buffer;

@@ -1,6 +1,5 @@
 import type { Frame, Page } from 'puppeteer-core';
-import { FigmaTabPool } from '../../src/figma/figma-tab-pool.ts';
-import { FigmaTab } from '../../src/figma/figma-tab.ts';
+import { FigmaTab, FigmaTabPool } from '../../src/figma/figma-tab.ts';
 import type { FakeFigma } from './fake-figma.ts';
 
 const noop = () => {};

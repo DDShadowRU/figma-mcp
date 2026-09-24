@@ -4,12 +4,9 @@ import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { onTestFinished } from 'vitest';
-import { AssetStore } from '../../src/assets/asset-store.ts';
-import { DESIGN_MAX_CHARS } from '../../src/config.ts';
-import { DesignService } from '../../src/design/design-service.ts';
-import { FigmaDesignExporter } from '../../src/figma/figma-design-exporter.ts';
 import { FigmaImages } from '../../src/figma/figma-images.ts';
 import { FigmaNodes } from '../../src/figma/figma-nodes.ts';
+import { AssetStore } from '../../src/images/asset-store.ts';
 import { createMcpServer } from '../../src/mcp/server.ts';
 import type { FakeFigma } from './fake-figma.ts';
 import { fakeTabPool } from './fake-tab-pool.ts';
@@ -26,10 +23,6 @@ export async function connectClient(figma: FakeFigma): Promise<Harness> {
     nodes: new FigmaNodes(tabs),
     images: new FigmaImages(tabs),
     assets: new AssetStore(assetsDir),
-    design: new DesignService({
-      exporter: new FigmaDesignExporter(tabs),
-      maxChars: DESIGN_MAX_CHARS,
-    }),
   });
   const client = new Client({ name: 'test', version: '0.0.0' });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

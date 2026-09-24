@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
-import type { BrowserManager } from '../browser/browser-manager.ts';
-import type { TabFactory } from '../tabs/tab-pool.ts';
+import type { Chrome } from '../browser/chrome.ts';
+import type { TabFactory } from '../browser/tab-pool.ts';
 import { PublicError } from '../errors.ts';
 import {
   FigmaAuthError,
@@ -9,8 +9,8 @@ import {
   FigmaLoadError,
   FigmaReadOnlyError,
 } from './errors.ts';
-import { fileUrl } from './file-key.ts';
 import { FigmaTab, findPluginApiFrame } from './figma-tab.ts';
+import { fileUrl } from './identifiers.ts';
 
 const POLL_INTERVAL_MS = 500;
 
@@ -35,22 +35,22 @@ export interface FigmaTabLoaderOptions {
 }
 
 export class FigmaTabLoader implements TabFactory<FigmaTab> {
-  readonly #browsers: Pick<BrowserManager, 'newPage'>;
+  readonly #chrome: Pick<Chrome, 'newPage'>;
   readonly #loadTimeoutMs: number;
   readonly #pollIntervalMs: number;
 
   constructor(
-    browsers: Pick<BrowserManager, 'newPage'>,
+    chrome: Pick<Chrome, 'newPage'>,
     { loadTimeoutMs, pollIntervalMs = POLL_INTERVAL_MS }: FigmaTabLoaderOptions
   ) {
-    this.#browsers = browsers;
+    this.#chrome = chrome;
     this.#loadTimeoutMs = loadTimeoutMs;
     this.#pollIntervalMs = pollIntervalMs;
   }
 
   async open(fileKey: string, signal: AbortSignal): Promise<FigmaTab> {
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(this.#loadTimeoutMs)]);
-    const page = await this.#browsers.newPage();
+    const page = await this.#chrome.newPage();
     try {
       deadline.throwIfAborted();
 

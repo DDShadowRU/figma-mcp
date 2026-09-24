@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { describe, expect, test } from 'vitest';
-import { TabClosedError } from '../tabs/tab-pool.ts';
+import { TabClosedError } from '../browser/tab-pool.ts';
 import {
   FigmaAuthError,
   FigmaFileUnavailableError,

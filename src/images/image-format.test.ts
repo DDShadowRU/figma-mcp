@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { IMAGE_FIXTURE_FORMATS, readImageFixture } from '../../test/support/fixtures.ts';
-import { readImageSize } from './image-size.ts';
+import { readImageSize } from './image-format.ts';
 
 test.each(IMAGE_FIXTURE_FORMATS)('размер реального %s из Figma с учётом тени', async (format) => {
   const data = await readImageFixture(format);

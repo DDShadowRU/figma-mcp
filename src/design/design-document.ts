@@ -5,8 +5,9 @@ import {
   visualsExtractor,
   type SimplifiedDesign,
 } from 'figma-developer-mcp';
-import type { ExportedDesign } from '../figma/figma-design-exporter.ts';
-import { roundSize, type Size } from '../images/image-size.ts';
+import { PublicError } from '../errors.ts';
+import type { ExportedDesign } from '../figma/figma-nodes.ts';
+import { roundSize, type Size } from '../geometry.ts';
 import { visualsWithPaintsExtractor } from './paints-extractor.ts';
 import { TreeWriter, type RenderOptions } from './tree-writer.ts';
 
@@ -20,6 +21,17 @@ const EXTRACTORS = allExtractors.map((extractor) =>
 
 type RawDesign = Extract<Parameters<typeof simplifyRawFigmaObject>[0], { nodes: unknown }>;
 
+export class DesignTooLargeError extends PublicError {
+  override name = 'DesignTooLargeError';
+
+  constructor(nodeId: string, chars: number, maxChars: number) {
+    super(
+      `Структура ноды ${nodeId} не помещается в ответ даже без дочерних слоёв ` +
+        `(${chars} символов при лимите ${maxChars}).`
+    );
+  }
+}
+
 function treeDepth(nodes: SimplifiedNode[]): number {
   let depth = 0;
   for (const node of nodes) {
@@ -31,14 +43,14 @@ function treeDepth(nodes: SimplifiedNode[]): number {
 }
 
 export class DesignDocument {
+  readonly #nodeId: string;
   readonly #design: SimplifiedDesign;
   readonly #rootSize: Size | undefined;
-  readonly maxDepth: number;
 
-  private constructor(design: SimplifiedDesign, rootSize: Size | undefined) {
+  private constructor(nodeId: string, design: SimplifiedDesign, rootSize: Size | undefined) {
+    this.#nodeId = nodeId;
     this.#design = design;
     this.#rootSize = rootSize;
-    this.maxDepth = treeDepth(design.nodes);
   }
 
   static async fromExport({ nodeId, data }: ExportedDesign): Promise<DesignDocument> {
@@ -49,7 +61,7 @@ export class DesignDocument {
     const design = await simplifyRawFigmaObject(raw, EXTRACTORS, {
       afterChildren: collapseSvgContainers,
     });
-    return new DesignDocument(design, DesignDocument.#boundingSize(entry.document));
+    return new DesignDocument(nodeId, design, DesignDocument.#boundingSize(entry.document));
   }
 
   // Библиотека не выводит размер корневой ноды, а агенту нужна, например, ширина экрана.
@@ -58,7 +70,24 @@ export class DesignDocument {
     return box ? roundSize(box) : undefined;
   }
 
-  render(options: RenderOptions): string {
+  #render(options: RenderOptions): string {
     return new TreeWriter(this.#design, this.#rootSize, options).write();
+  }
+
+  renderWithin(maxChars: number, depth?: number): string {
+    const target = Math.min(depth ?? Infinity, treeDepth(this.#design.nodes));
+
+    let text = '';
+    for (let current = target; current >= 0; current--) {
+      text = this.#render({
+        depth: current,
+        reducedFrom: current < target ? target : undefined,
+      });
+      if (text.length <= maxChars) {
+        return text;
+      }
+    }
+
+    throw new DesignTooLargeError(this.#nodeId, text.length, maxChars);
   }
 }

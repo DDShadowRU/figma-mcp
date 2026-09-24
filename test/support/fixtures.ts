@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ExportedDesign } from '../../src/figma/figma-design-exporter.ts';
-import type { ExportFormat } from '../../src/images/image-size.ts';
+import type { ExportedDesign } from '../../src/figma/figma-nodes.ts';
+import type { ExportFormat } from '../../src/images/image-format.ts';
 
 const FIXTURES_DIR = join(import.meta.dirname, '..', 'fixtures');
 

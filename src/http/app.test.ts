@@ -1,10 +1,9 @@
 import { expect, test } from 'vitest';
-import type { BrowserManager } from '../browser/browser-manager.ts';
-import type { AssetStore } from '../assets/asset-store.ts';
-import type { DesignService } from '../design/design-service.ts';
+import type { Chrome } from '../browser/chrome.ts';
 import type { FigmaImages } from '../figma/figma-images.ts';
 import type { FigmaNodes } from '../figma/figma-nodes.ts';
-import type { FigmaTabPool } from '../figma/figma-tab-pool.ts';
+import type { FigmaTabPool } from '../figma/figma-tab.ts';
+import type { AssetStore } from '../images/asset-store.ts';
 import { createHttpApp } from './app.ts';
 
 const PORT = 3777;
@@ -13,11 +12,10 @@ function app() {
   return createHttpApp({
     port: PORT,
     tabs: { size: 0 } as FigmaTabPool,
-    browsers: { isRunning: false } as BrowserManager,
+    chrome: { isRunning: false } as Chrome,
     nodes: {} as FigmaNodes,
     images: {} as FigmaImages,
     assets: {} as AssetStore,
-    design: {} as DesignService,
   });
 }
 

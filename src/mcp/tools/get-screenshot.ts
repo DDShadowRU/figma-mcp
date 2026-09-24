@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { exportScaleSchema, MAX_EXPORT_SCALE, MIN_EXPORT_SCALE } from '../../figma/figma-nodes.ts';
-import { fileKeySchema } from '../../figma/file-key.ts';
-import { nodeIdSchema } from '../../figma/node-id.ts';
-import { roundSize, type Size } from '../../images/image-size.ts';
-import { mcpTool } from '../mcp-tool.ts';
+import { fileKeySchema, nodeIdSchema } from '../../figma/identifiers.ts';
+import { roundSize, type Size } from '../../geometry.ts';
+import { toolHandler } from '../tool-handler.ts';
 import type { ToolDeps } from '../server.ts';
 
 // Vision-модели Claude ужимают картинки примерно до 1568px по длинной стороне,
@@ -52,10 +51,10 @@ export function registerGetScreenshotTool(server: McpServer, { nodes }: ToolDeps
         idempotentHint: true,
       },
     },
-    mcpTool('get_screenshot', async ({ fileKey, nodeId, scale: requestedScale }) => {
+    toolHandler('get_screenshot', async ({ fileKey, nodeId, scale: requestedScale }) => {
       const node = await nodes.inspectRenderable(fileKey, nodeId);
       const scale = resolveScale(node.renderSize, requestedScale);
-      const image = await nodes.export(fileKey, node, { format: 'png', scale });
+      const image = await nodes.exportImage(fileKey, node, { format: 'png', scale });
 
       return {
         structured: {

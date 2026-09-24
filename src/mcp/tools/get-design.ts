@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { fileKeySchema } from '../../figma/file-key.ts';
-import { nodeIdSchema } from '../../figma/node-id.ts';
-import { mcpTool } from '../mcp-tool.ts';
+import { DESIGN_MAX_CHARS } from '../../config.ts';
+import { DesignDocument } from '../../design/design-document.ts';
+import { fileKeySchema, nodeIdSchema } from '../../figma/identifiers.ts';
+import { toolHandler } from '../tool-handler.ts';
 import type { ToolDeps } from '../server.ts';
 
 const inputSchema = {
@@ -18,7 +19,7 @@ const inputSchema = {
     ),
 };
 
-export function registerGetDesignTool(server: McpServer, { design }: ToolDeps): void {
+export function registerGetDesignTool(server: McpServer, { nodes }: ToolDeps): void {
   server.registerTool(
     'get_design',
     {
@@ -31,8 +32,9 @@ export function registerGetDesignTool(server: McpServer, { design }: ToolDeps): 
         idempotentHint: true,
       },
     },
-    mcpTool('get_design', async ({ fileKey, nodeId, depth }) => {
-      const text = await design.get(fileKey, nodeId, depth);
+    toolHandler('get_design', async ({ fileKey, nodeId, depth }) => {
+      const document = await DesignDocument.fromExport(await nodes.exportDesign(fileKey, nodeId));
+      const text = document.renderWithin(DESIGN_MAX_CHARS, depth);
       return { content: [{ type: 'text', text }] };
     })
   );

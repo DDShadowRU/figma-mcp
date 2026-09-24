@@ -1,15 +1,14 @@
 import type { FastifyError, FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import type { BrowserManager } from '../browser/browser-manager.ts';
+import type { Chrome } from '../browser/chrome.ts';
+import type { TabSnapshot } from '../browser/tab-pool.ts';
 import { PublicError } from '../errors.ts';
-import { fileKeySchema } from '../figma/file-key.ts';
-import type { FigmaTabPool } from '../figma/figma-tab-pool.ts';
-import type { FigmaTab } from '../figma/figma-tab.ts';
-import type { TabSnapshot } from '../tabs/tab-pool.ts';
+import type { FigmaTab, FigmaTabPool } from '../figma/figma-tab.ts';
+import { fileKeySchema } from '../figma/identifiers.ts';
 
-export interface DebugApiDeps {
+export interface DebugRoutesDeps {
   tabs: FigmaTabPool;
-  browsers: BrowserManager;
+  chrome: Chrome;
 }
 
 const FileKeyParams = z.object({ fileKey: fileKeySchema });
@@ -35,7 +34,7 @@ async function describeTab({
   };
 }
 
-export function debugApi({ tabs, browsers }: DebugApiDeps): FastifyPluginAsync {
+export function debugRoutes({ tabs, chrome }: DebugRoutesDeps): FastifyPluginAsync {
   return async (app) => {
     app.setErrorHandler((error: FastifyError, _request, reply) => {
       const status = error instanceof z.ZodError ? 400 : (error.statusCode ?? 500);
@@ -49,7 +48,7 @@ export function debugApi({ tabs, browsers }: DebugApiDeps): FastifyPluginAsync {
     });
 
     app.get('/health', async () => ({
-      browserRunning: browsers.isRunning,
+      browserRunning: chrome.isRunning,
       tabs: tabs.size,
     }));
 

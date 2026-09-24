@@ -1,21 +1,10 @@
+import type { Size } from '../geometry.ts';
+
 export const EXPORT_FORMATS = ['png', 'jpg', 'svg'] as const;
 
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 export type RasterFormat = 'png' | 'jpg' | 'gif' | 'webp';
-
-export interface Size {
-  width: number;
-  height: number;
-}
-
-export function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-export function roundSize({ width, height }: Size): Size {
-  return { width: round(width), height: round(height) };
-}
 
 // Размеры PNG лежат в чанке IHDR сразу после 8-байтовой сигнатуры и заголовка чанка.
 function readPngSize(data: Buffer): Size {

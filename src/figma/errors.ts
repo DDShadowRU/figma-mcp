@@ -1,4 +1,4 @@
-import { PublicError } from '../errors.ts';
+import { ItemError, PublicError } from '../errors.ts';
 
 export class FigmaAuthError extends PublicError {
   override name = 'FigmaAuthError';
@@ -27,15 +27,7 @@ export class FigmaFileUnavailableError extends PublicError {
   }
 }
 
-export class FigmaItemError extends PublicError {
-  override name = 'FigmaItemError';
-}
-
-export class FigmaNodeError extends FigmaItemError {
-  override name = 'FigmaNodeError';
-}
-
-export class FigmaNodeNotFoundError extends FigmaNodeError {
+export class FigmaNodeNotFoundError extends ItemError {
   override name = 'FigmaNodeNotFoundError';
 
   constructor(fileKey: string, nodeId: string) {
@@ -52,7 +44,7 @@ const NOT_RENDERABLE_MESSAGES: Record<NotRenderableReason, (nodeId: string) => s
   empty: (nodeId) => `У ноды ${nodeId} нет видимого содержимого.`,
 };
 
-export class FigmaNodeNotRenderableError extends FigmaNodeError {
+export class FigmaNodeNotRenderableError extends ItemError {
   override name = 'FigmaNodeNotRenderableError';
 
   constructor(nodeId: string, reason: NotRenderableReason) {
@@ -67,7 +59,7 @@ const DESIGN_UNAVAILABLE_MESSAGES: Record<DesignUnavailableReason, (nodeId: stri
   hidden: (nodeId) => `Нода ${nodeId} скрыта, в макете её не видно.`,
 };
 
-export class FigmaDesignUnavailableError extends FigmaNodeError {
+export class FigmaDesignUnavailableError extends ItemError {
   override name = 'FigmaDesignUnavailableError';
 
   constructor(nodeId: string, reason: DesignUnavailableReason) {
@@ -75,7 +67,7 @@ export class FigmaDesignUnavailableError extends FigmaNodeError {
   }
 }
 
-export class FigmaNodeExportError extends FigmaNodeError {
+export class FigmaNodeExportError extends ItemError {
   override name = 'FigmaNodeExportError';
 
   constructor(nodeId: string, details: string[] = [], options?: ErrorOptions) {
@@ -83,7 +75,7 @@ export class FigmaNodeExportError extends FigmaNodeError {
   }
 }
 
-export class FigmaImageNotFoundError extends FigmaItemError {
+export class FigmaImageNotFoundError extends ItemError {
   override name = 'FigmaImageNotFoundError';
 
   constructor(fileKey: string, imageRef: string) {
@@ -91,7 +83,7 @@ export class FigmaImageNotFoundError extends FigmaItemError {
   }
 }
 
-export class FigmaImageFormatError extends FigmaItemError {
+export class FigmaImageFormatError extends ItemError {
   override name = 'FigmaImageFormatError';
 
   constructor(imageRef: string) {

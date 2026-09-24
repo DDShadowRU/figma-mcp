@@ -1,4 +1,4 @@
-import { launchChrome } from './browser/browser-manager.ts';
+import { launchChrome } from './browser/chrome.ts';
 import { PROFILE_DIR } from './config.ts';
 import { formatError, log } from './logger.ts';
 

@@ -1,4 +1,4 @@
-import type { Size } from '../images/image-size.ts';
+import type { Size } from '../geometry.ts';
 import type { ElementBody, SimplifiedDesign, SimplifiedNode } from './design-document.ts';
 import { hasCropCss, PAINT_FIELDS } from './paints.ts';
 

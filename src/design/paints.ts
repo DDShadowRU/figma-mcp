@@ -1,5 +1,5 @@
 import { visualsExtractor, type ExtractorFn, type TraversalContext } from 'figma-developer-mcp';
-import { round } from '../images/image-size.ts';
+import { round } from '../geometry.ts';
 
 type RawNode = Parameters<ExtractorFn>[0];
 type SimplifiedNode = Parameters<ExtractorFn>[1];

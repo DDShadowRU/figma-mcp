@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { HOST, PORT } from '../src/config.ts';
-import { fileKeySchema } from '../src/figma/file-key.ts';
+import { fileKeySchema } from '../src/figma/identifiers.ts';
 import {
   DESIGN_FIXTURES,
   IMAGE_FIXTURE,

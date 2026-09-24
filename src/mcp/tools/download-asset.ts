@@ -1,12 +1,10 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { exportScaleSchema, MAX_EXPORT_SCALE, MIN_EXPORT_SCALE } from '../../figma/figma-nodes.ts';
-import { fileKeySchema } from '../../figma/file-key.ts';
-import { nodeIdSchema, normalizeNodeId } from '../../figma/node-id.ts';
-import { EXPORT_FORMATS } from '../../images/image-size.ts';
+import { fileKeySchema, nodeIdSchema, normalizeNodeId } from '../../figma/identifiers.ts';
+import { EXPORT_FORMATS } from '../../images/image-format.ts';
 import { optimizeSvg } from '../../images/svg-optimizer.ts';
-import { runBatch } from '../batch.ts';
-import { mcpTool } from '../mcp-tool.ts';
+import { runBatch, toolHandler } from '../tool-handler.ts';
 import type { ToolDeps } from '../server.ts';
 
 const MAX_NODES = 5;
@@ -53,15 +51,12 @@ export function registerDownloadAssetTool(server: McpServer, { nodes, assets }: 
         idempotentHint: true,
       },
     },
-    mcpTool('download_asset', async ({ fileKey, nodes: nodeIds, format, scale }) => {
+    toolHandler('download_asset', async ({ fileKey, nodes: nodeIds, format, scale }) => {
       const structured = await runBatch(
-        'download_asset',
-        fileKey,
-        'nodeId',
-        nodeIds.map(normalizeNodeId),
+        { tool: 'download_asset', fileKey, idKey: 'nodeId', ids: nodeIds.map(normalizeNodeId) },
         async (nodeId) => {
           const node = await nodes.inspectRenderable(fileKey, nodeId);
-          const image = await nodes.export(fileKey, node, { format, scale });
+          const image = await nodes.exportImage(fileKey, node, { format, scale });
           const data = format === 'svg' ? optimizeSvg(image.data) : image.data;
           const path = await assets.saveNodeExport(
             { fileKey, nodeId: node.id, name: node.name, format, scale },
