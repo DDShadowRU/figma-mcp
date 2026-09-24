@@ -42,8 +42,10 @@ async function main(): Promise<void> {
     await chrome.close();
     process.exit(0);
   };
-  process.on('SIGINT', () => void shutdown('SIGINT'));
-  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.on(signal, () => void shutdown(signal));
+  }
 
   await app.listen({ host: HOST, port: PORT });
   log(`listening on http://${HOST}:${PORT} (mcp: /mcp, debug: /api)`);
