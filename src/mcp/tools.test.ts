@@ -1,4 +1,4 @@
-import { stat, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -23,6 +23,11 @@ import { connectClient } from '../../test/support/mcp-harness.ts';
 import { INTERNAL_ERROR } from './tool-handler.ts';
 
 const FILE_KEY = 'TestFileKey0';
+
+const SHADOW_SVG = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#shadow)"><rect x="2" y="2" width="20" height="20" fill="#fff"/></g>
+<defs><filter id="shadow"><feGaussianBlur stdDeviation="2"/></filter></defs>
+</svg>`;
 
 async function call(client: Client, name: string, args: Record<string, unknown>) {
   return (await client.callTool({
@@ -173,6 +178,11 @@ describe('download_asset', () => {
           id: '1:3',
           exportAsync: () => Promise.reject(new Error('render failed')),
         }),
+        frame({
+          id: '1:4',
+          name: 'Card',
+          exportAsync: async () => new TextEncoder().encode(SHADOW_SVG),
+        }),
       ])
     );
 
@@ -199,12 +209,27 @@ describe('download_asset', () => {
     { format: 'png', scale: 2, nodeId: '1:2', file: 'кнопка-primary_1-2@2x.png' },
     { format: 'svg', scale: 2, nodeId: '1:2', file: 'кнопка-primary_1-2.svg' },
     { format: 'png', scale: 1, nodeId: 'I1:5;3:4', file: 'icon_I1-5_3-4.png' },
+    { format: 'drawable', scale: 2, nodeId: '1:2', file: 'primary_1_2.xml' },
+    { format: 'drawable', scale: 1, nodeId: 'I1:5;3:4', file: 'icon_i1_5_3_4.xml' },
   ])('имя файла для $format x$scale: $file', async ({ format, scale, nodeId, file }) => {
     const { client, assetsDir } = await connectClient(figma());
     const result = await call(client, 'download_asset', { nodes: [nodeId], format, scale });
     const path = (result.structuredContent as { assets: { path: string }[] }).assets[0]?.path;
 
     expect(path).toBe(join(assetsDir, FILE_KEY, file));
+  });
+
+  test('drawable сохраняется с предупреждениями о потерях', async () => {
+    const { client } = await connectClient(figma());
+    const result = await call(client, 'download_asset', { nodes: ['1:4'], format: 'drawable' });
+
+    const { assets, failed } = result.structuredContent as {
+      assets: { path: string; width: number; height: number; warnings?: string[] }[];
+      failed: unknown[];
+    };
+    expect(failed).toEqual([]);
+    expect(assets[0]).toMatchObject({ width: 24, height: 24, warnings: [expect.any(String)] });
+    expect(await readFile(assets[0]!.path, 'utf8')).toContain('<vector');
   });
 
   test('одинаковые id в разной записи экспортируются один раз', async () => {

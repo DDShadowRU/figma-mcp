@@ -1,8 +1,12 @@
 import type { Size } from '../geometry.ts';
 
-export const EXPORT_FORMATS = ['png', 'jpg', 'svg'] as const;
+const EXPORT_FORMATS = ['png', 'jpg', 'svg'] as const;
 
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
+export const ASSET_FORMATS = [...EXPORT_FORMATS, 'drawable'] as const;
+
+export type AssetFormat = (typeof ASSET_FORMATS)[number];
 
 export type RasterFormat = 'png' | 'jpg' | 'gif' | 'webp';
 

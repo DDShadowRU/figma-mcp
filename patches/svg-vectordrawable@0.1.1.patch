@@ -1,0 +1,74 @@
+diff --git a/dist/chunk-QG2B6V6V.js b/dist/chunk-QG2B6V6V.js
+index 67ec56ddbde1e78d6cb72b5830bf094c32ae22d7..be1d5e10a50b94a0f1ff7289d7c8fa7b2854b845 100644
+--- a/dist/chunk-QG2B6V6V.js
++++ b/dist/chunk-QG2B6V6V.js
+@@ -911,6 +911,9 @@ function convert(svg, options = {}) {
+   const gradientEls = [];
+   collectByName(svgEl, /* @__PURE__ */ new Set(["linearGradient", "radialGradient"]), gradientEls);
+   const gradients = collectGradients(gradientEls, currentColor, warn);
++  const patternEls = [];
++  collectByName(svgEl, /* @__PURE__ */ new Set(["pattern"]), patternEls);
++  const patternIds = new Set(patternEls.map((el) => el.attributes?.id).filter(Boolean));
+   const clipEls = [];
+   collectByName(svgEl, /* @__PURE__ */ new Set(["clipPath"]), clipEls);
+   const clipPaths = /* @__PURE__ */ new Map();
+@@ -967,6 +970,12 @@ function convert(svg, options = {}) {
+         const resolved = resolveGradient(raw, bbox, { width: vpW, height: vpH }, floatPrecision, warn);
+         gradientChild = renderGradient(resolved, pad, step);
+         usesGradient = true;
++      } else if (patternIds.has(urlMatch[1])) {
++        warn({
++          code: "unsupported-element",
++          message: "<pattern> (image fill) cannot be represented in a VectorDrawable; fill dropped.",
++          node: "pattern"
++        });
+       } else {
+         warn({
+           code: "missing-gradient",
+@@ -1051,7 +1060,18 @@ ${pad}</group>`;
+         continue;
+       }
+       const style = resolveStyle(child, parent);
++      for (const effect of ["filter", "mask"]) {
++        const ref = child.attributes?.[effect] ?? parseStyle(child.attributes?.style)[effect];
++        if (ref && ref.trim().toLowerCase() !== "none")
++          warn({
++            code: "unsupported-element",
++            message: `<${effect}> cannot be represented in a VectorDrawable; skipped.`,
++            node: effect
++          });
++      }
+       if (name === "g") {
++        const groupClip = clipRef(child.attributes ?? {});
++        const clipped = (inner, innerPad, clipBake) => groupClip ? wrapClip(clipBake ? transformPathData(groupClip, clipBake) : groupClip, inner, innerPad) : inner;
+         const matrix = parseTransform(child.attributes?.transform);
+         if (matrix) {
+           const dec = decompose(matrix);
+@@ -1062,8 +1082,9 @@ ${pad}</group>`;
+                 message: "A <g> uses skew/shear; baking the transform into path geometry.",
+                 node: "g"
+               });
+-            const inner = walk(child, style, pad, multiply(bake ?? IDENTITY, matrix));
+-            if (inner.trim()) out.push(inner);
++            const groupBake = multiply(bake ?? IDENTITY, matrix);
++            const inner = walk(child, style, pad, groupBake);
++            if (inner.trim()) out.push(clipped(inner, pad, groupBake));
+           } else {
+             const inner = walk(child, style, pad + step);
+             if (inner.trim()) {
+@@ -1081,13 +1102,13 @@ ${pad}</group>`;
+               const head = attrs.length ? `${pad}<group
+ ${attrs.join("\n")}>` : `${pad}<group>`;
+               out.push(`${head}
+-${inner}
++${clipped(inner, pad + step, null)}
+ ${pad}</group>`);
+             }
+           }
+         } else {
+           const inner = walk(child, style, pad, bake);
+-          if (inner.trim()) out.push(inner);
++          if (inner.trim()) out.push(clipped(inner, pad, bake));
+         }
+         continue;
+       }

@@ -21,7 +21,7 @@ const SVGO_CONFIG: Config = {
 
 // svgo не сжимает base64-картинки, но тратит сотни миллисекунд на разбор мегабайтных
 // атрибутов, поэтому на время оптимизации они подменяются короткими метками.
-const DATA_URI = /data:[^"']+/g;
+export const DATA_URI = /data:[^"']+/g;
 const DATA_URI_PLACEHOLDER = /data:,svgo-(\d+)/g;
 
 export function optimizeSvg(data: Buffer): Buffer {

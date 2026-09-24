@@ -82,6 +82,47 @@ describe('заливки, которых нет в фикстурах', () => {
   });
 });
 
+test('схлопнутая иконка сохраняет видимые цвета векторов в contentColors', async () => {
+  const vector = (id: string, color: { r: number; g: number; b: number }, extra: object) => ({
+    id,
+    name: id,
+    type: 'VECTOR',
+    visible: true,
+    absoluteBoundingBox: { x: 0, y: 0, width: 24, height: 24 },
+    fills: [{ type: 'SOLID', color: { ...color, a: 1 } }],
+    ...extra,
+  });
+  const document = await DesignDocument.fromExport({
+    nodeId: '1:1',
+    data: {
+      document: {
+        id: '1:1',
+        name: 'close',
+        type: 'FRAME',
+        visible: true,
+        absoluteBoundingBox: { x: 0, y: 0, width: 24, height: 24 },
+        children: [
+          vector('1:2', { r: 1, g: 0, b: 0 }, { styles: { fill: 'S:1' } }),
+          vector('1:3', { r: 0, g: 0, b: 1 }, { opacity: 0 }),
+          {
+            ...vector('1:4', { r: 0, g: 1, b: 0 }, {}),
+            type: 'BOOLEAN_OPERATION',
+            children: [vector('1:5', { r: 0, g: 0, b: 0 }, {})],
+          },
+        ],
+      },
+      components: {},
+      componentSets: {},
+      styles: { 'S:1': { key: 'k', name: 'Brand/Primary', styleType: 'FILL', description: '' } },
+      schemaVersion: 0,
+    },
+  });
+  const text = document.renderWithin(Infinity);
+
+  expect(text).toContain('Brand/Primary=["#FF0000"]');
+  expect(text).toContain('contentColors=["Brand/Primary","#00FF00"]');
+});
+
 describe('renderWithin', () => {
   const MAX_DEPTH = 3;
 

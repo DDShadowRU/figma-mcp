@@ -1,4 +1,5 @@
 import type { Size } from '../geometry.ts';
+import type { NodeWithContentColors } from './content-colors.ts';
 import type { ElementBody, SimplifiedDesign, SimplifiedNode } from './design-document.ts';
 import { hasCropCss, PAINT_FIELDS } from './paints.ts';
 
@@ -189,6 +190,11 @@ export class TreeWriter {
       const value = body[field];
       if (typeof value === 'string') {
         this.#styles.add(value);
+      }
+    }
+    for (const color of (body as NodeWithContentColors).contentColors ?? []) {
+      if (typeof color === 'string' && color in this.#design.globalVars.styles) {
+        this.#styles.add(color);
       }
     }
     for (const [, id] of body.text?.matchAll(INLINE_TEXT_STYLE) ?? []) {

@@ -20,6 +20,9 @@ overrides:
   figma-developer-mcp>undici: '-'
   figma-developer-mcp>zod: '-'
 
+patchedDependencies:
+  svg-vectordrawable@0.1.1: 12990f14b94e93803dd0a0597805edc6f5963b8112f062beffc089077b6964b3
+
 importers:
 
   .:
@@ -36,6 +39,9 @@ importers:
       puppeteer-core:
         specifier: ^25.11.0
         version: 25.11.0
+      svg-vectordrawable:
+        specifier: 0.1.1
+        version: 0.1.1(patch_hash=12990f14b94e93803dd0a0597805edc6f5963b8112f062beffc089077b6964b3)
       svgo:
         specifier: ^4.1.0
         version: 4.1.0
@@ -1981,6 +1987,11 @@ packages:
   strip-ansi@7.2.0:
     resolution: {integrity: sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w==}
     engines: {node: '>=12'}
+
+  svg-vectordrawable@0.1.1:
+    resolution: {integrity: sha512-wpFibu710CSSRQ9F0Zp9OMOviFTNG6cxIQW5kiEMcA49f4aqRpSjjSVGM7C3yPS9ejYfq92cQz/XZ61TTF0sFg==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   svgo@4.1.0:
     resolution: {integrity: sha512-bkxnTg1kSU0guhIBmibA6UUhrQmPVA1XsQLN+ylCd+UWzbnLkySOcXpyk1mrl05f+pcaCx2eHb+sp6BgMZWX+Q==}
@@ -3969,6 +3980,10 @@ snapshots:
   strip-ansi@7.2.0:
     dependencies:
       ansi-regex: 6.3.0
+
+  svg-vectordrawable@0.1.1(patch_hash=12990f14b94e93803dd0a0597805edc6f5963b8112f062beffc089077b6964b3):
+    dependencies:
+      svgo: 4.1.0
 
   svgo@4.1.0:
     dependencies:

@@ -1,6 +1,5 @@
 import {
   allExtractors,
-  collapseSvgContainers,
   simplifyRawFigmaObject,
   visualsExtractor,
   type SimplifiedDesign,
@@ -8,6 +7,7 @@ import {
 import { PublicError } from '../errors.ts';
 import type { ExportedDesign } from '../figma/figma-nodes.ts';
 import { roundSize, type Size } from '../geometry.ts';
+import { ContentColors } from './content-colors.ts';
 import { visualsWithPaintsExtractor } from './paints-extractor.ts';
 import { TreeWriter, type RenderOptions } from './tree-writer.ts';
 
@@ -58,9 +58,11 @@ export class DesignDocument {
     // JSON_REST_V1 отдаёт одну запись из nodes ответа REST API, а из остального
     // ответа библиотека читает только name, который мы не выводим.
     const raw = { name: '', nodes: { [nodeId]: entry } } as RawDesign;
-    const design = await simplifyRawFigmaObject(raw, EXTRACTORS, {
-      afterChildren: collapseSvgContainers,
+    const contentColors = new ContentColors();
+    const design = await simplifyRawFigmaObject(raw, [...EXTRACTORS, contentColors.extractor], {
+      afterChildren: contentColors.afterChildren,
     });
+    contentColors.restoreNamedStyles(design);
     return new DesignDocument(nodeId, design, DesignDocument.#boundingSize(entry.document));
   }
 
