@@ -3,12 +3,12 @@ import { DesignDocument } from './design-document.ts';
 import { DesignTooLargeError } from './errors.ts';
 
 export interface DesignServiceOptions {
-  exporter: FigmaDesignExporter;
+  exporter: Pick<FigmaDesignExporter, 'export'>;
   maxChars: number;
 }
 
 export class DesignService {
-  readonly #exporter: FigmaDesignExporter;
+  readonly #exporter: Pick<FigmaDesignExporter, 'export'>;
   readonly #maxChars: number;
 
   constructor({ exporter, maxChars }: DesignServiceOptions) {

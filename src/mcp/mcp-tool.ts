@@ -2,7 +2,7 @@ import type { CallToolResult, ContentBlock } from '@modelcontextprotocol/sdk/typ
 import { PublicError } from '../errors.ts';
 import { formatError, log } from '../logger.ts';
 
-const INTERNAL_ERROR = 'Внутренняя ошибка сервера figma-mcp, попробуй ещё раз.';
+export const INTERNAL_ERROR = 'Внутренняя ошибка сервера figma-mcp, попробуй ещё раз.';
 
 export interface ToolResult<T extends Record<string, unknown>> {
   structured?: T;

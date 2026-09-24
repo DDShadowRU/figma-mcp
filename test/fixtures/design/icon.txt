@@ -1,0 +1,2 @@
+NODES:
+[IMAGE-SVG] "icon" #2:15 size=64x64 layout={"mode":"none","sizing":{}} fills=["#F3F4F6"] borderRadius=12px

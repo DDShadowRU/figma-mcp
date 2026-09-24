@@ -1,0 +1,33 @@
+STYLES:
+layout_c3e65cee={"mode":"row","padding":"8px","gap":"4px","sizing":{"horizontal":"hug","vertical":"hug"}}
+layout_177c5efc={"mode":"none","sizing":{"horizontal":"hug","vertical":"hug"}}
+style_c487cf45={"fontFamily":"Inter","fontStyle":"Regular","fontWeight":400,"fontSize":12,"textAlignHorizontal":"LEFT","textAlignVertical":"TOP"}
+fill_34dc0314=["#000000"]
+layout_e0abde37={"mode":"column","padding":"8px","gap":"4px","sizing":{"horizontal":"hug","vertical":"hug"}}
+
+ELEMENTS:
+EL-2bff1b6f [RECTANGLE] layout={"mode":"none","sizing":{"horizontal":"fixed","vertical":"fixed"},"dimensions":{"width":8,"height":8}} fills=["#4F46E5"]
+
+NODES:
+[FRAME] "deep" #2:47 size=426x236 layout={"mode":"column","padding":"8px","gap":"8px","sizing":{"horizontal":"hug","vertical":"hug"}} fills=["#EEF2FF"]
+  [FRAME] "Level 1" #2:48 layout=layout_c3e65cee fills=["rgba(99, 102, 241, 0.08)"]
+    [TEXT] #2:49 layout=layout_177c5efc fills=fill_34dc0314 textStyle=style_c487cf45 text="Уровень 1"
+    [RECTANGLE] "Marker 1" #2:50 template=EL-2bff1b6f
+    [FRAME] "Level 2" #2:51 layout=layout_e0abde37 fills=["rgba(99, 102, 241, 0.16)"]
+      [TEXT] #2:52 layout=layout_177c5efc fills=fill_34dc0314 textStyle=style_c487cf45 text="Уровень 2"
+      [RECTANGLE] "Marker 2" #2:53 template=EL-2bff1b6f
+      [FRAME] "Level 3" #2:54 layout=layout_c3e65cee fills=["rgba(99, 102, 241, 0.24)"]
+        [TEXT] #2:55 layout=layout_177c5efc fills=fill_34dc0314 textStyle=style_c487cf45 text="Уровень 3"
+        [RECTANGLE] "Marker 3" #2:56 template=EL-2bff1b6f
+        [FRAME] "Level 4" #2:57 layout=layout_e0abde37 fills=["rgba(99, 102, 241, 0.32)"]
+          [TEXT] #2:58 layout=layout_177c5efc fills=fill_34dc0314 textStyle=style_c487cf45 text="Уровень 4"
+          [RECTANGLE] "Marker 4" #2:59 template=EL-2bff1b6f
+          [FRAME] "Level 5" #2:60 layout=layout_c3e65cee fills=["rgba(99, 102, 241, 0.4)"]
+            [TEXT] #2:61 layout=layout_177c5efc fills=fill_34dc0314 textStyle=style_c487cf45 text="Уровень 5"
+            [RECTANGLE] "Marker 5" #2:62 template=EL-2bff1b6f
+            [FRAME] "Level 6" #2:63 layout=layout_e0abde37 fills=["rgba(99, 102, 241, 0.48)"]
+              [TEXT] #2:64 layout=layout_177c5efc fills=fill_34dc0314 textStyle=style_c487cf45 text="Уровень 6"
+              [RECTANGLE] "Marker 6" #2:65 template=EL-2bff1b6f
+              [FRAME] "Level 7" #2:66 layout=layout_c3e65cee fills=["rgba(99, 102, 241, 0.56)"]
+                [TEXT] #2:67 layout=layout_177c5efc fills=fill_34dc0314 textStyle=style_c487cf45 text="Уровень 7"
+                [RECTANGLE] "Marker 7" #2:68 template=EL-2bff1b6f

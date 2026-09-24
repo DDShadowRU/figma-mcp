@@ -31,15 +31,21 @@ function readOnlyProbe(fileKey: string): string {
 
 export interface FigmaTabLoaderOptions {
   loadTimeoutMs: number;
+  pollIntervalMs?: number;
 }
 
 export class FigmaTabLoader implements TabFactory<FigmaTab> {
-  readonly #browsers: BrowserManager;
+  readonly #browsers: Pick<BrowserManager, 'newPage'>;
   readonly #loadTimeoutMs: number;
+  readonly #pollIntervalMs: number;
 
-  constructor(browsers: BrowserManager, { loadTimeoutMs }: FigmaTabLoaderOptions) {
+  constructor(
+    browsers: Pick<BrowserManager, 'newPage'>,
+    { loadTimeoutMs, pollIntervalMs = POLL_INTERVAL_MS }: FigmaTabLoaderOptions
+  ) {
     this.#browsers = browsers;
     this.#loadTimeoutMs = loadTimeoutMs;
+    this.#pollIntervalMs = pollIntervalMs;
   }
 
   async open(fileKey: string, signal: AbortSignal): Promise<FigmaTab> {
@@ -87,7 +93,7 @@ export class FigmaTabLoader implements TabFactory<FigmaTab> {
         throw new FigmaReadOnlyError(fileKey);
       }
 
-      await sleep(POLL_INTERVAL_MS, undefined, { signal: deadline });
+      await sleep(this.#pollIntervalMs, undefined, { signal: deadline });
     }
   }
 

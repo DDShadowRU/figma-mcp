@@ -1,0 +1,45 @@
+STYLES:
+layout_e3fb87d1={"mode":"row","padding":"10px 16px","alignItems":"center","gap":"8px","sizing":{"horizontal":"hug","vertical":"hug"}}
+fill_01b7a958=["#2563EB"]
+layout_177c5efc={"mode":"none","sizing":{"horizontal":"hug","vertical":"hug"}}
+fill_658ab2fa=["#FFFFFF"]
+layout_3e71dd93={"mode":"row","padding":"2px 6px","sizing":{"horizontal":"hug","vertical":"hug"}}
+fill_4475c36f=["#DC2626"]
+style_eaa2436b={"fontFamily":"Inter","fontStyle":"Bold","fontWeight":700,"fontSize":11,"textAlignHorizontal":"LEFT","textAlignVertical":"TOP"}
+fill_668574c8=["#1D4ED8"]
+
+ELEMENTS:
+EL-c2fc2528 [TEXT] layout=layout_177c5efc fills=fill_658ab2fa textStyle={"fontFamily":"Inter","fontStyle":"Medium","fontWeight":500,"fontSize":14,"textAlignHorizontal":"LEFT","textAlignVertical":"TOP"} text="Уведомления"
+EL-95189131 [INSTANCE] layout=layout_3e71dd93 fills=fill_4475c36f borderRadius=999px componentId=2:20 componentProperties={"Count":"3"}
+EL-149c5dad [TEXT] layout=layout_177c5efc fills=fill_658ab2fa componentPropertyReferences={"text":"Count"} textStyle=style_eaa2436b text="3"
+
+COMPONENTS:
+2:22 key=2d8d2aa9744ee350775f806ed83f62214deed870 name="State=Default" componentSetId=2:30
+2:20 key=5bb0d0799d7392219f51db572bf67e216d44f689 name="Badge" propertyDefinitions={"Count":{"type":"text","defaultValue":"3"}}
+2:26 key=39dc3ea427191f692f56b020e2ff4dba7e254133 name="State=Hover" componentSetId=2:30
+
+COMPONENT_SETS:
+2:30 key=0d34050d659bb39f59618be4a09cd809ba97d1a8 name="NotifyButton" description=""
+
+NODES:
+[FRAME] "components" #2:19 size=404x219 layout={"mode":"column","padding":"24px","gap":"24px","sizing":{"horizontal":"hug","vertical":"hug"}} fills=["#FAFAFA"]
+  [COMPONENT_SET] "NotifyButton" #2:30 layout={"mode":"row","padding":"16px","gap":"16px","sizing":{"horizontal":"hug","vertical":"hug"}} borderRadius=5px
+    [COMPONENT] "State=Default" #2:22 layout=layout_e3fb87d1 fills=fill_01b7a958 borderRadius=8px
+      [TEXT] #2:23 template=EL-c2fc2528
+      [INSTANCE] "Badge" #2:24 template=EL-95189131
+        [TEXT] #I2:24;2:21 template=EL-149c5dad
+    [COMPONENT] "State=Hover" #2:26 layout=layout_e3fb87d1 fills=fill_668574c8 borderRadius=8px
+      [TEXT] #2:27 template=EL-c2fc2528
+      [INSTANCE] "Badge" #2:28 template=EL-95189131
+        [TEXT] #I2:28;2:21 template=EL-149c5dad
+  [COMPONENT] "Badge" #2:20 layout=layout_3e71dd93 fills=fill_4475c36f borderRadius=999px
+    [TEXT] #2:21 template=EL-149c5dad
+  [FRAME] "Usage" #2:31 layout={"mode":"row","gap":"16px","sizing":{"horizontal":"hug","vertical":"hug"}}
+    [INSTANCE] "NotifyButton" #2:32 layout=layout_e3fb87d1 fills=fill_01b7a958 borderRadius=8px componentId=2:22
+      [TEXT] #I2:32;2:23 template=EL-c2fc2528
+      [INSTANCE] "Badge" #I2:32;2:24 template=EL-95189131
+        [TEXT] #I2:32;2:24;2:21 template=EL-149c5dad
+    [INSTANCE] "NotifyButton" #2:36 layout=layout_e3fb87d1 fills=fill_668574c8 borderRadius=8px componentId=2:26
+      [TEXT] #I2:36;2:27 template=EL-c2fc2528
+      [INSTANCE] "Badge" #I2:36;2:28 layout=layout_3e71dd93 fills=fill_4475c36f borderRadius=999px componentId=2:20 componentProperties={"Count":"12"}
+        [TEXT] #I2:36;2:28;2:21 layout=layout_177c5efc fills=fill_658ab2fa componentPropertyReferences={"text":"Count"} textStyle=style_eaa2436b text="12"

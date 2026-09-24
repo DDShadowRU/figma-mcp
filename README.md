@@ -11,6 +11,7 @@ pnpm build       # сборка в dist/
 pnpm start       # запуск демона из dist/
 pnpm dev         # node --watch src/index.ts, без сборки
 pnpm typecheck   # tsc --noEmit
+pnpm test        # vitest run, test:watch для перезапуска при изменениях
 pnpm inspect     # MCP Inspector, подключается к запущенному демону
 pnpm lint        # eslint, lint:fix с автоисправлением
 pnpm format      # prettier --write, format:check только проверка
