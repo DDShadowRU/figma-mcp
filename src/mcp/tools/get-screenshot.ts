@@ -23,13 +23,12 @@ const inputSchema = {
 };
 
 const outputSchema = {
-  nodeId: z.string(),
-  name: z.string(),
-  width: z.number().describe('Ширина ноды в единицах макета'),
-  height: z.number().describe('Высота ноды в единицах макета'),
+  node: z
+    .object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() })
+    .describe('Нода и её размеры в единицах макета'),
   image: z
     .object({ width: z.number(), height: z.number(), scale: z.number() })
-    .describe('Размер картинки в пикселях и фактический масштаб'),
+    .describe('Размер PNG в пикселях и фактический масштаб'),
 };
 
 function resolveScale({ width, height }: Size, requested: number | undefined): number {
@@ -64,10 +63,12 @@ export function registerGetScreenshotTool(server: McpServer, { nodes }: ToolDeps
 
       return {
         structured: {
-          nodeId: node.id,
-          name: node.name,
-          width: round(node.width),
-          height: round(node.height),
+          node: {
+            id: node.id,
+            name: node.name,
+            width: round(node.width),
+            height: round(node.height),
+          },
           image: { width: image.width, height: image.height, scale },
         },
         content: [{ type: 'image', data: image.data.toString('base64'), mimeType: 'image/png' }],
