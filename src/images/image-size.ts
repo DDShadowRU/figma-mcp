@@ -7,6 +7,10 @@ export interface Size {
   height: number;
 }
 
+export function roundSize({ width, height }: Size): Size {
+  return { width: Math.round(width * 100) / 100, height: Math.round(height * 100) / 100 };
+}
+
 // Размеры PNG лежат в чанке IHDR сразу после 8-байтовой сигнатуры и заголовка чанка.
 function readPngSize(data: Buffer): Size {
   return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };

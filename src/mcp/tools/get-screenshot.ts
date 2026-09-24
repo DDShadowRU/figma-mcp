@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { exportScaleSchema, MAX_EXPORT_SCALE, MIN_EXPORT_SCALE } from '../../figma/figma-nodes.ts';
 import { fileKeySchema } from '../../figma/file-key.ts';
 import { nodeIdSchema } from '../../figma/node-id.ts';
-import type { Size } from '../../images/image-size.ts';
+import { roundSize, type Size } from '../../images/image-size.ts';
 import { mcpTool } from '../mcp-tool.ts';
 import type { ToolDeps } from '../server.ts';
 
@@ -39,10 +39,6 @@ function resolveScale({ width, height }: Size, requested: number | undefined): n
   return Math.max(Math.floor(capped * 100) / 100, MIN_EXPORT_SCALE);
 }
 
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
 export function registerGetScreenshotTool(server: McpServer, { nodes }: ToolDeps): void {
   server.registerTool(
     'get_screenshot',
@@ -63,12 +59,7 @@ export function registerGetScreenshotTool(server: McpServer, { nodes }: ToolDeps
 
       return {
         structured: {
-          node: {
-            id: node.id,
-            name: node.name,
-            width: round(node.width),
-            height: round(node.height),
-          },
+          node: { id: node.id, name: node.name, ...roundSize(node) },
           image: { width: image.width, height: image.height, scale },
         },
         content: [{ type: 'image', data: image.data.toString('base64'), mimeType: 'image/png' }],

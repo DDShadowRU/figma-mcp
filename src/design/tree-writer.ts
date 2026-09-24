@@ -1,3 +1,4 @@
+import type { Size } from '../images/image-size.ts';
 import type { ElementBody, SimplifiedDesign, SimplifiedNode } from './design-document.ts';
 
 export interface RenderOptions {
@@ -27,6 +28,7 @@ const FIELD_ORDER = [
 
 const STRUCTURAL_FIELDS = new Set(['id', 'name', 'type', 'template', 'children']);
 const STYLE_REF_FIELDS = ['layout', 'fills', 'strokes', 'effects', 'textStyle'] as const;
+const PAINT_FIELDS = ['fills', 'strokes'] as const;
 const QUOTED_FIELDS = new Set(['name', 'text', 'description']);
 const INLINE_TEXT_STYLE = /\{(ts\d+)\}/g;
 
@@ -82,15 +84,18 @@ function renderFields(fields: object, keys: readonly string[] = Object.keys(fiel
 
 export class TreeWriter {
   readonly #design: SimplifiedDesign;
+  readonly #rootSize: Size | undefined;
   readonly #options: RenderOptions;
   readonly #nodeLines: string[] = [];
   readonly #styles = new Set<string>();
   readonly #elements = new Set<string>();
   readonly #components = new Set<string>();
   #truncated = false;
+  #layeredPaints = false;
 
-  constructor(design: SimplifiedDesign, options: RenderOptions) {
+  constructor(design: SimplifiedDesign, rootSize: Size | undefined, options: RenderOptions) {
     this.#design = design;
+    this.#rootSize = rootSize;
     this.#options = options;
   }
 
@@ -120,16 +125,20 @@ export class TreeWriter {
   }
 
   #headerLines(): string[] {
-    if (!this.#truncated) {
-      return [];
+    const lines: string[] = [];
+    if (this.#truncated) {
+      const { depth, reducedFrom } = this.#options;
+      lines.push(
+        reducedFrom === undefined
+          ? `DEPTH: ${depth}`
+          : `DEPTH: ${depth}, уменьшена с ${reducedFrom} под лимит размера ответа.`,
+        'Ноды с children=truncated содержат вложенные слои, запроси их через get_design.'
+      );
     }
-    const { depth, reducedFrom } = this.#options;
-    return [
-      reducedFrom === undefined
-        ? `DEPTH: ${depth}`
-        : `DEPTH: ${depth}, уменьшена с ${reducedFrom} под лимит размера ответа.`,
-      'Ноды с children=truncated содержат вложенные слои, запроси их через get_design.',
-    ];
+    if (this.#layeredPaints) {
+      lines.push('Слои в fills и strokes идут сверху вниз, как в CSS background.');
+    }
+    return lines;
   }
 
   #pushSection(sections: string[], title: string, lines: string[]): void {
@@ -145,6 +154,9 @@ export class TreeWriter {
       parts.push(JSON.stringify(node.name));
     }
     parts.push(`#${node.id}`);
+    if (level === 0 && this.#rootSize) {
+      parts.push(`size=${this.#rootSize.width}x${this.#rootSize.height}`);
+    }
     if (node.template !== undefined) {
       parts.push(`template=${node.template}`);
       this.#elements.add(node.template);
@@ -180,6 +192,13 @@ export class TreeWriter {
     }
     if (body.componentId !== undefined) {
       this.#components.add(body.componentId);
+    }
+    for (const field of PAINT_FIELDS) {
+      const value = body[field];
+      const paints = typeof value === 'string' ? this.#design.globalVars.styles[value] : value;
+      if (Array.isArray(paints) && paints.length > 1) {
+        this.#layeredPaints = true;
+      }
     }
   }
 

@@ -5,6 +5,7 @@ import {
   type SimplifiedDesign,
 } from 'figma-developer-mcp';
 import type { ExportedDesign } from '../figma/figma-design-exporter.ts';
+import { roundSize, type Size } from '../images/image-size.ts';
 import { TreeWriter, type RenderOptions } from './tree-writer.ts';
 
 export type { SimplifiedDesign };
@@ -25,24 +26,33 @@ function treeDepth(nodes: SimplifiedNode[]): number {
 
 export class DesignDocument {
   readonly #design: SimplifiedDesign;
+  readonly #rootSize: Size | undefined;
   readonly maxDepth: number;
 
-  private constructor(design: SimplifiedDesign) {
+  private constructor(design: SimplifiedDesign, rootSize: Size | undefined) {
     this.#design = design;
+    this.#rootSize = rootSize;
     this.maxDepth = treeDepth(design.nodes);
   }
 
   static async fromExport({ nodeId, data }: ExportedDesign): Promise<DesignDocument> {
+    const entry = data as RawDesign['nodes'][string];
     // JSON_REST_V1 отдаёт одну запись из nodes ответа REST API, а из остального
     // ответа библиотека читает только name, который мы не выводим.
-    const raw = { name: '', nodes: { [nodeId]: data } } as RawDesign;
+    const raw = { name: '', nodes: { [nodeId]: entry } } as RawDesign;
     const design = await simplifyRawFigmaObject(raw, allExtractors, {
       afterChildren: collapseSvgContainers,
     });
-    return new DesignDocument(design);
+    return new DesignDocument(design, DesignDocument.#boundingSize(entry.document));
+  }
+
+  // Библиотека не выводит размер корневой ноды, а агенту нужна, например, ширина экрана.
+  static #boundingSize(node: RawDesign['nodes'][string]['document']): Size | undefined {
+    const box = 'absoluteBoundingBox' in node ? node.absoluteBoundingBox : null;
+    return box ? roundSize(box) : undefined;
   }
 
   render(options: RenderOptions): string {
-    return new TreeWriter(this.#design, options).write();
+    return new TreeWriter(this.#design, this.#rootSize, options).write();
   }
 }
