@@ -30,6 +30,7 @@
     "fastify": "^5.12.5",
     "figma-developer-mcp": "0.13.2",
     "puppeteer-core": "^25.11.0",
+    "svgo": "^4.1.0",
     "zod": "^4.4.3"
   },
   "lint-staged": {

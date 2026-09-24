@@ -4,6 +4,7 @@ import { exportScaleSchema, MAX_EXPORT_SCALE, MIN_EXPORT_SCALE } from '../../fig
 import { fileKeySchema } from '../../figma/file-key.ts';
 import { nodeIdSchema, normalizeNodeId } from '../../figma/node-id.ts';
 import { EXPORT_FORMATS } from '../../images/image-size.ts';
+import { optimizeSvg } from '../../images/svg-optimizer.ts';
 import { runBatch } from '../batch.ts';
 import { mcpTool } from '../mcp-tool.ts';
 import type { ToolDeps } from '../server.ts';
@@ -61,9 +62,10 @@ export function registerDownloadAssetTool(server: McpServer, { nodes, assets }: 
         async (nodeId) => {
           const node = await nodes.inspectRenderable(fileKey, nodeId);
           const image = await nodes.export(fileKey, node, { format, scale });
+          const data = format === 'svg' ? optimizeSvg(image.data) : image.data;
           const path = await assets.saveNodeExport(
             { fileKey, nodeId: node.id, name: node.name, format, scale },
-            image.data
+            data
           );
 
           return {
@@ -71,7 +73,7 @@ export function registerDownloadAssetTool(server: McpServer, { nodes, assets }: 
             path,
             width: image.width,
             height: image.height,
-            bytes: image.data.length,
+            bytes: data.length,
           };
         }
       );
