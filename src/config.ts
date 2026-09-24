@@ -19,6 +19,9 @@ export const GPU = z
   .default(true)
   .parse(process.env.FIGMA_MCP_GPU || undefined);
 
+// Claude Code обрезает ответ MCP на 25 тыс. токенов, это около 100 тыс. символов.
+export const DESIGN_MAX_CHARS = 80_000;
+
 export const TAB_IDLE_TTL_MS = 10 * 60_000;
 export const TAB_LOAD_TIMEOUT_MS = 90_000;
 

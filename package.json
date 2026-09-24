@@ -25,6 +25,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
     "fastify": "^5.12.5",
+    "figma-developer-mcp": "0.13.2",
     "puppeteer-core": "^25.11.0",
     "zod": "^4.4.3"
   },

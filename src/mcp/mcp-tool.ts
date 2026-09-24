@@ -5,7 +5,7 @@ import { formatError, log } from '../logger.ts';
 const INTERNAL_ERROR = 'Внутренняя ошибка сервера figma-mcp, попробуй ещё раз.';
 
 export interface ToolResult<T extends Record<string, unknown>> {
-  structured: T;
+  structured?: T;
   content?: ContentBlock[];
 }
 
@@ -16,6 +16,9 @@ export function mcpTool<A, T extends Record<string, unknown>>(
   return async (args) => {
     try {
       const { structured, content = [] } = await handler(args);
+      if (structured === undefined) {
+        return { content };
+      }
 
       return {
         content: [...content, { type: 'text', text: JSON.stringify(structured) }],

@@ -4,6 +4,22 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  figma-developer-mcp>@jimp/core: '-'
+  figma-developer-mcp>@jimp/js-gif: '-'
+  figma-developer-mcp>@jimp/js-jpeg: '-'
+  figma-developer-mcp>@jimp/js-png: '-'
+  figma-developer-mcp>@jimp/plugin-crop: '-'
+  figma-developer-mcp>@modelcontextprotocol/sdk: '-'
+  figma-developer-mcp>cleye: '-'
+  figma-developer-mcp>cross-env: '-'
+  figma-developer-mcp>dotenv: '-'
+  figma-developer-mcp>express: '-'
+  figma-developer-mcp>js-yaml: '-'
+  figma-developer-mcp>posthog-node: '-'
+  figma-developer-mcp>undici: '-'
+  figma-developer-mcp>zod: '-'
+
 importers:
 
   .:
@@ -14,6 +30,9 @@ importers:
       fastify:
         specifier: ^5.12.5
         version: 5.12.5
+      figma-developer-mcp:
+        specifier: 0.13.2
+        version: 0.13.2
       puppeteer-core:
         specifier: ^25.11.0
         version: 25.11.0
@@ -227,6 +246,9 @@ packages:
 
   '@figma/plugin-typings@1.138.0':
     resolution: {integrity: sha512-bLP9wRf8c0e4z5GbXpDUXd7YNPXEDpgyeMmTe8Lm4EWMU8JEO1DFRfj1NaucIeRSurbde8y7xS1jas60LTTDaw==}
+
+  '@figma/rest-api-spec@0.37.0':
+    resolution: {integrity: sha512-KKeCgSRiO2gajT/sKCAsn48ubl8NRbYqyIvfkk5+NPK2ar+DVuLKg3fl3/cR1WharC5Dg4V5a9JzDsYv04k50g==}
 
   '@hono/node-server@2.1.1':
     resolution: {integrity: sha512-ELuehkj5VCBdgEw9zs+ivkKwyzzUCSQuE96YmiPvn1ECBoZCczbFXJLeEGMTYjphP6gydh4pHMqEYPVMYUVgQg==}
@@ -1091,6 +1113,11 @@ packages:
       picomatch:
         optional: true
 
+  figma-developer-mcp@0.13.2:
+    resolution: {integrity: sha512-7Flx0S/3gI7dIm+9G6BCogwne0o9LdYaCxtDLappiZZUZgqoNiXws/T1kn2R2tqr1iRzFPStqlwf+bPrcscQ0Q==}
+    engines: {node: '>=20.20.0'}
+    hasBin: true
+
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
 
@@ -1490,6 +1517,10 @@ packages:
 
   real-require@1.0.0:
     resolution: {integrity: sha512-P4nbQYQfePJxRSmY+v/KINxVucm4NF3p3s7pJveMTtom52FR4YGltUQLB8idDXwDDWW+eYrWDFbuzUnjoWHF7g==}
+
+  remeda@2.50.0:
+    resolution: {integrity: sha512-pzljnP7Gnl/lLz5WcOSkxEGCjcK4dteQihQjRrtKCGqn8J6jD0BHwfU6pRrXjvQV2EWe+HdgtfZW7rDdmKn8uQ==}
+    engines: {node: '>=18.0.0'}
 
   require-from-string@2.0.2:
     resolution: {integrity: sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==}
@@ -2017,6 +2048,8 @@ snapshots:
       ipaddr.js: 2.5.0
 
   '@figma/plugin-typings@1.138.0': {}
+
+  '@figma/rest-api-spec@0.37.0': {}
 
   '@hono/node-server@2.1.1(hono@4.13.3)':
     dependencies:
@@ -2751,6 +2784,11 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.5
 
+  figma-developer-mcp@0.13.2:
+    dependencies:
+      '@figma/rest-api-spec': 0.37.0
+      remeda: 2.50.0
+
   file-entry-cache@11.1.5:
     dependencies:
       flat-cache: 6.1.23
@@ -3111,6 +3149,8 @@ snapshots:
   real-require@0.2.0: {}
 
   real-require@1.0.0: {}
+
+  remeda@2.50.0: {}
 
   require-from-string@2.0.2: {}
 

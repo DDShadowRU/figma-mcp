@@ -1,0 +1,17 @@
+# Из figma-developer-mcp используются только экстракторы, остальные зависимости
+# нужны его собственному серверу и при импорте библиотеки не загружаются.
+overrides:
+  figma-developer-mcp>@jimp/core: '-'
+  figma-developer-mcp>@jimp/js-gif: '-'
+  figma-developer-mcp>@jimp/js-jpeg: '-'
+  figma-developer-mcp>@jimp/js-png: '-'
+  figma-developer-mcp>@jimp/plugin-crop: '-'
+  figma-developer-mcp>@modelcontextprotocol/sdk: '-'
+  figma-developer-mcp>cleye: '-'
+  figma-developer-mcp>cross-env: '-'
+  figma-developer-mcp>dotenv: '-'
+  figma-developer-mcp>express: '-'
+  figma-developer-mcp>js-yaml: '-'
+  figma-developer-mcp>posthog-node: '-'
+  figma-developer-mcp>undici: '-'
+  figma-developer-mcp>zod: '-'

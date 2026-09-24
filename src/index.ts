@@ -2,6 +2,7 @@ import { AssetStore } from './assets/asset-store.ts';
 import { BrowserManager } from './browser/browser-manager.ts';
 import {
   ASSETS_DIR,
+  DESIGN_MAX_CHARS,
   GPU,
   HOST,
   PORT,
@@ -9,6 +10,8 @@ import {
   TAB_IDLE_TTL_MS,
   TAB_LOAD_TIMEOUT_MS,
 } from './config.ts';
+import { DesignService } from './design/design-service.ts';
+import { FigmaDesignExporter } from './figma/figma-design-exporter.ts';
 import { FigmaNodes } from './figma/figma-nodes.ts';
 import { FigmaTabLoader } from './figma/figma-tab-loader.ts';
 import { FigmaTabPool } from './figma/figma-tab-pool.ts';
@@ -28,7 +31,11 @@ async function main(): Promise<void> {
   });
   const nodes = new FigmaNodes(tabs);
   const assets = new AssetStore(ASSETS_DIR);
-  const app = createHttpApp({ tabs, nodes, assets, browsers, port: PORT });
+  const design = new DesignService({
+    exporter: new FigmaDesignExporter(tabs),
+    maxChars: DESIGN_MAX_CHARS,
+  });
+  const app = createHttpApp({ tabs, nodes, assets, design, browsers, port: PORT });
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {

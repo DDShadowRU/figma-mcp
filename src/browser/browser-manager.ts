@@ -53,7 +53,9 @@ export class BrowserManager {
 
   async newPage(): Promise<Page> {
     const browser = await this.#getBrowser();
-    const page = await browser.newPage();
+    // Фоновые вкладки headless Chrome скрыты и не получают кадров рендера,
+    // а exportAsync в Figma ждёт кадр. Каждая страница в своём окне остаётся видимой.
+    const page = await browser.newPage({ type: 'window' });
     this.#userAgent ??= (await browser.userAgent()).replace('HeadlessChrome', 'Chrome');
     await page.setUserAgent({ userAgent: this.#userAgent });
 

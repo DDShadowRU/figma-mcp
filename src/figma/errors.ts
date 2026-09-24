@@ -56,6 +56,21 @@ export class FigmaNodeNotRenderableError extends FigmaNodeError {
   }
 }
 
+export type DesignUnavailableReason = Exclude<NotRenderableReason, 'empty'>;
+
+const DESIGN_UNAVAILABLE_MESSAGES: Record<DesignUnavailableReason, (nodeId: string) => string> = {
+  'not-exportable': (nodeId) => `Для ноды ${nodeId} структура недоступна, укажи страницу или слой.`,
+  hidden: (nodeId) => `Нода ${nodeId} скрыта, в макете её не видно.`,
+};
+
+export class FigmaDesignUnavailableError extends FigmaNodeError {
+  override name = 'FigmaDesignUnavailableError';
+
+  constructor(nodeId: string, reason: DesignUnavailableReason) {
+    super(DESIGN_UNAVAILABLE_MESSAGES[reason](nodeId));
+  }
+}
+
 export class FigmaNodeExportError extends FigmaNodeError {
   override name = 'FigmaNodeExportError';
 

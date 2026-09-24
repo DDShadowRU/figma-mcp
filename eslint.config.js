@@ -7,7 +7,7 @@ import globals from 'globals';
 
 export default defineConfig(
   {
-    ignores: ['**/dist/**'],
+    ignores: ['**/dist/**', 'mcp-test/**'],
   },
 
   eslint.configs.recommended,

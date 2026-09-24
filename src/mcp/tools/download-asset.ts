@@ -48,7 +48,7 @@ export function registerDownloadAssetTool(server: McpServer, { nodes, assets }: 
     {
       title: 'Экспорт ассетов',
       description:
-        'Экспортирует ноды Figma в PNG, JPG или SVG и сохраняет файлы на диск. Возвращает пути к файлам.',
+        'Экспортирует ноды Figma в PNG, JPG или SVG и сохраняет файлы на диск. Возвращает пути к файлам. Слои IMAGE-SVG из get_design выгружай в svg.',
       inputSchema,
       outputSchema,
       annotations: {
