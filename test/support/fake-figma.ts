@@ -37,8 +37,20 @@ interface NodeProps {
   exportAsync?: ExportFn;
 }
 
+interface FakeImage {
+  bytes: Uint8Array;
+  width: number;
+  height: number;
+}
+
+interface FakeImageHandle {
+  getBytesAsync(): Promise<Uint8Array>;
+  getSizeAsync(): Promise<{ width: number; height: number }>;
+}
+
 export interface FakeFigma {
   getNodeByIdAsync(id: string): Promise<FakeNode | null>;
+  getImageByHash(hash: string): FakeImageHandle | null;
   base64Encode(bytes: Uint8Array): string;
 }
 
@@ -130,6 +142,13 @@ export function page(
 }
 
 export function fakeFigma(...pages: FakeNode[]): FakeFigma {
+  return fakeFigmaWithImages({}, ...pages);
+}
+
+export function fakeFigmaWithImages(
+  images: Record<string, FakeImage>,
+  ...pages: FakeNode[]
+): FakeFigma {
   const root = attach({ id: '0:0', name: 'Document', type: 'DOCUMENT', parent: null }, pages);
   const index = new Map<string, FakeNode>();
   const walk = (node: FakeNode) => {
@@ -140,6 +159,15 @@ export function fakeFigma(...pages: FakeNode[]): FakeFigma {
 
   return {
     getNodeByIdAsync: async (id) => index.get(id) ?? null,
+    getImageByHash: (hash) => {
+      const image = images[hash];
+      return image
+        ? {
+            getBytesAsync: async () => image.bytes,
+            getSizeAsync: async () => ({ width: image.width, height: image.height }),
+          }
+        : null;
+    },
     base64Encode: (bytes) => Buffer.from(bytes).toString('base64'),
   };
 }

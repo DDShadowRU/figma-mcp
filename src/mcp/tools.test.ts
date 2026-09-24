@@ -5,12 +5,20 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { describe, expect, test } from 'vitest';
 import {
   FigmaDesignUnavailableError,
+  FigmaImageFormatError,
+  FigmaImageNotFoundError,
   FigmaNodeExportError,
   FigmaNodeNotFoundError,
   FigmaNodeNotRenderableError,
 } from '../figma/errors.ts';
 import { fileUrl } from '../figma/file-key.ts';
-import { fakeFigma, frame, page, type FakeFigma } from '../../test/support/fake-figma.ts';
+import {
+  fakeFigma,
+  fakeFigmaWithImages,
+  frame,
+  page,
+  type FakeFigma,
+} from '../../test/support/fake-figma.ts';
 import { connectClient } from '../../test/support/mcp-harness.ts';
 import { INTERNAL_ERROR } from './mcp-tool.ts';
 
@@ -244,6 +252,47 @@ describe('download_asset', () => {
 
     expect(result.isError).toBe(true);
     expect(textOf(result)).toBe(INTERNAL_ERROR);
+  });
+});
+
+describe('download_image_fill', () => {
+  const GIF_REF = 'a'.repeat(40);
+  const BMP_REF = 'b'.repeat(40);
+  const MISSING_REF = 'c'.repeat(40);
+  const gif = Buffer.from('GIF89a\x01\x00\x01\x00', 'latin1');
+  const figma = () =>
+    fakeFigmaWithImages({
+      [GIF_REF]: { bytes: gif, width: 640, height: 480 },
+      [BMP_REF]: { bytes: Buffer.from('BM\x00\x00', 'latin1'), width: 1, height: 1 },
+    });
+
+  test('сохраняет оригинал с форматом по сигнатуре, остальные попадают в failed', async () => {
+    const { client, assetsDir } = await connectClient(figma());
+    const result = await call(client, 'download_image_fill', {
+      imageRefs: [GIF_REF, MISSING_REF, BMP_REF],
+    });
+
+    expect(result.isError).toBeUndefined();
+    expect(result.structuredContent).toEqual({
+      assets: [
+        {
+          imageRef: GIF_REF,
+          path: join(assetsDir, FILE_KEY, `image_${GIF_REF}.gif`),
+          format: 'gif',
+          width: 640,
+          height: 480,
+          bytes: gif.length,
+        },
+      ],
+      failed: [
+        {
+          imageRef: MISSING_REF,
+          error: new FigmaImageNotFoundError(FILE_KEY, MISSING_REF).message,
+        },
+        { imageRef: BMP_REF, error: new FigmaImageFormatError(BMP_REF).message },
+      ],
+    });
+    expect((await stat(join(assetsDir, FILE_KEY, `image_${GIF_REF}.gif`))).size).toBe(gif.length);
   });
 });
 

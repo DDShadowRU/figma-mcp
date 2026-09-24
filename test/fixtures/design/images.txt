@@ -1,0 +1,21 @@
+Слои в fills и strokes идут сверху вниз, как в CSS background.
+css у fit=crop рассчитан на оригинал картинки.
+
+STYLES:
+layout_a56f717b={"mode":"none","sizing":{"horizontal":"fixed","vertical":"fixed"},"dimensions":{"width":80,"height":80}}
+Media/Hero=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"cover"}]
+
+ELEMENTS:
+EL-83e917bb [RECTANGLE] layout=layout_a56f717b fills=Media/Hero
+
+NODES:
+[FRAME] "images" #7:10 size=796x112 layout={"mode":"row","padding":"16px","gap":"12px","sizing":{"horizontal":"hug","vertical":"hug"}} fills=["#FFFFFF"]
+  [RECTANGLE] "Cover" #7:11 layout=layout_a56f717b fills=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"cover","opacity":0.5,"filters":{"exposure":0.2,"saturation":-1}}]
+  [RECTANGLE] "Crop" #7:12 layout={"mode":"none","sizing":{"horizontal":"fixed","vertical":"fixed"},"dimensions":{"width":120,"height":80}} fills=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"crop","css":"background-size: 200% 200%; background-position: 50% 20%"}]
+  [RECTANGLE] "Fit rotated" #7:13 layout=layout_a56f717b fills=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"contain","rotate":"90deg"}]
+  [RECTANGLE] "Tile" #7:14 layout=layout_a56f717b fills=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"tile","scale":0.5}]
+  [RECTANGLE] "Multiply" #7:15 layout=layout_a56f717b fills=[{"color":"#3366FF","blendMode":"MULTIPLY"},"#FFCC33"]
+  [RECTANGLE] "Styled" #7:19 template=EL-83e917bb
+  [RECTANGLE] "Styled 2" #7:20 template=EL-83e917bb
+  [FRAME] "Card with photo" #7:21 layout=layout_a56f717b fills=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"cover"}]
+    [RECTANGLE] "Badge" #7:22 layout={"mode":"none","sizing":{},"locationRelativeToParent":{"x":0,"y":0},"dimensions":{"width":20,"height":10}} fills=["#D9D9D9"]

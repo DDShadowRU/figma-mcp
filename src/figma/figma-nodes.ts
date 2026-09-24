@@ -1,6 +1,6 @@
 import type { BaseNode, PluginAPI } from '@figma/plugin-typings/plugin-api-standalone.js';
 import { z } from 'zod';
-import { readImageSize, type ImageFormat, type Size } from '../images/image-size.ts';
+import { readImageSize, type ExportFormat, type Size } from '../images/image-size.ts';
 import {
   FigmaNodeExportError,
   FigmaNodeNotFoundError,
@@ -24,7 +24,7 @@ export interface RenderableNode {
 }
 
 export interface ExportOptions {
-  format: ImageFormat;
+  format: ExportFormat;
   scale: number;
 }
 

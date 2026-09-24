@@ -1,14 +1,20 @@
-export const IMAGE_FORMATS = ['png', 'jpg', 'svg'] as const;
+export const EXPORT_FORMATS = ['png', 'jpg', 'svg'] as const;
 
-export type ImageFormat = (typeof IMAGE_FORMATS)[number];
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
+export type RasterFormat = 'png' | 'jpg' | 'gif' | 'webp';
 
 export interface Size {
   width: number;
   height: number;
 }
 
+export function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 export function roundSize({ width, height }: Size): Size {
-  return { width: Math.round(width * 100) / 100, height: Math.round(height * 100) / 100 };
+  return { width: round(width), height: round(height) };
 }
 
 // Размеры PNG лежат в чанке IHDR сразу после 8-байтовой сигнатуры и заголовка чанка.
@@ -46,12 +52,26 @@ function readSvgSize(data: Buffer): Size {
   return { width: Number(width), height: Number(height) };
 }
 
-const READERS: Record<ImageFormat, (data: Buffer) => Size> = {
+const READERS: Record<ExportFormat, (data: Buffer) => Size> = {
   png: readPngSize,
   jpg: readJpgSize,
   svg: readSvgSize,
 };
 
-export function readImageSize(format: ImageFormat, data: Buffer): Size {
+export function readImageSize(format: ExportFormat, data: Buffer): Size {
   return READERS[format](data);
+}
+
+const SIGNATURES: [RasterFormat, (data: Buffer) => boolean][] = [
+  ['png', (data) => data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))],
+  ['jpg', (data) => data.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex'))],
+  ['gif', (data) => /^GIF8[79]a$/.test(data.toString('latin1', 0, 6))],
+  [
+    'webp',
+    (data) => data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP',
+  ],
+];
+
+export function detectImageFormat(data: Buffer): RasterFormat | undefined {
+  return SIGNATURES.find(([, matches]) => matches(data))?.[0];
 }

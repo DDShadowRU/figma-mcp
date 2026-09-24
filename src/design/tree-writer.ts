@@ -1,5 +1,6 @@
 import type { Size } from '../images/image-size.ts';
 import type { ElementBody, SimplifiedDesign, SimplifiedNode } from './design-document.ts';
+import { hasCropCss, PAINT_FIELDS } from './paints.ts';
 
 export interface RenderOptions {
   depth: number;
@@ -28,7 +29,6 @@ const FIELD_ORDER = [
 
 const STRUCTURAL_FIELDS = new Set(['id', 'name', 'type', 'template', 'children']);
 const STYLE_REF_FIELDS = ['layout', 'fills', 'strokes', 'effects', 'textStyle'] as const;
-const PAINT_FIELDS = ['fills', 'strokes'] as const;
 const QUOTED_FIELDS = new Set(['name', 'text', 'description']);
 const INLINE_TEXT_STYLE = /\{(ts\d+)\}/g;
 
@@ -92,6 +92,7 @@ export class TreeWriter {
   readonly #components = new Set<string>();
   #truncated = false;
   #layeredPaints = false;
+  #hasCrop = false;
 
   constructor(design: SimplifiedDesign, rootSize: Size | undefined, options: RenderOptions) {
     this.#design = design;
@@ -137,6 +138,9 @@ export class TreeWriter {
     }
     if (this.#layeredPaints) {
       lines.push('Слои в fills и strokes идут сверху вниз, как в CSS background.');
+    }
+    if (this.#hasCrop) {
+      lines.push('css у fit=crop рассчитан на оригинал картинки.');
     }
     return lines;
   }
@@ -196,8 +200,14 @@ export class TreeWriter {
     for (const field of PAINT_FIELDS) {
       const value = body[field];
       const paints = typeof value === 'string' ? this.#design.globalVars.styles[value] : value;
-      if (Array.isArray(paints) && paints.length > 1) {
+      if (!Array.isArray(paints)) {
+        continue;
+      }
+      if (paints.length > 1) {
         this.#layeredPaints = true;
+      }
+      if (paints.some(hasCropCss)) {
+        this.#hasCrop = true;
       }
     }
   }

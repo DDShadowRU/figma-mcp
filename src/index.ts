@@ -12,6 +12,7 @@ import {
 } from './config.ts';
 import { DesignService } from './design/design-service.ts';
 import { FigmaDesignExporter } from './figma/figma-design-exporter.ts';
+import { FigmaImages } from './figma/figma-images.ts';
 import { FigmaNodes } from './figma/figma-nodes.ts';
 import { FigmaTabLoader } from './figma/figma-tab-loader.ts';
 import { FigmaTabPool } from './figma/figma-tab-pool.ts';
@@ -30,12 +31,13 @@ async function main(): Promise<void> {
     },
   });
   const nodes = new FigmaNodes(tabs);
+  const images = new FigmaImages(tabs);
   const assets = new AssetStore(ASSETS_DIR);
   const design = new DesignService({
     exporter: new FigmaDesignExporter(tabs),
     maxChars: DESIGN_MAX_CHARS,
   });
-  const app = createHttpApp({ tabs, nodes, assets, design, browsers, port: PORT });
+  const app = createHttpApp({ tabs, nodes, images, assets, design, browsers, port: PORT });
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {

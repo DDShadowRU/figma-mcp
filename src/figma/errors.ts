@@ -27,7 +27,11 @@ export class FigmaFileUnavailableError extends PublicError {
   }
 }
 
-export class FigmaNodeError extends PublicError {
+export class FigmaItemError extends PublicError {
+  override name = 'FigmaItemError';
+}
+
+export class FigmaNodeError extends FigmaItemError {
   override name = 'FigmaNodeError';
 }
 
@@ -76,6 +80,24 @@ export class FigmaNodeExportError extends FigmaNodeError {
 
   constructor(nodeId: string, details: string[] = [], options?: ErrorOptions) {
     super(`Не удалось экспортировать ноду ${nodeId}.`, details, options);
+  }
+}
+
+export class FigmaImageNotFoundError extends FigmaItemError {
+  override name = 'FigmaImageNotFoundError';
+
+  constructor(fileKey: string, imageRef: string) {
+    super(`Картинка ${imageRef} не найдена в файле ${fileKey}.`);
+  }
+}
+
+export class FigmaImageFormatError extends FigmaItemError {
+  override name = 'FigmaImageFormatError';
+
+  constructor(imageRef: string) {
+    super(
+      `Картинка ${imageRef} хранится в неподдерживаемом формате, выгрузи ноду через download_asset.`
+    );
   }
 }
 

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { BrowserManager } from '../browser/browser-manager.ts';
 import type { AssetStore } from '../assets/asset-store.ts';
 import type { DesignService } from '../design/design-service.ts';
+import type { FigmaImages } from '../figma/figma-images.ts';
 import type { FigmaNodes } from '../figma/figma-nodes.ts';
 import type { FigmaTabPool } from '../figma/figma-tab-pool.ts';
 import { createHttpApp } from './app.ts';
@@ -14,6 +15,7 @@ function app() {
     tabs: { size: 0 } as FigmaTabPool,
     browsers: { isRunning: false } as BrowserManager,
     nodes: {} as FigmaNodes,
+    images: {} as FigmaImages,
     assets: {} as AssetStore,
     design: {} as DesignService,
   });

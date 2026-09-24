@@ -8,6 +8,7 @@ import { AssetStore } from '../../src/assets/asset-store.ts';
 import { DESIGN_MAX_CHARS } from '../../src/config.ts';
 import { DesignService } from '../../src/design/design-service.ts';
 import { FigmaDesignExporter } from '../../src/figma/figma-design-exporter.ts';
+import { FigmaImages } from '../../src/figma/figma-images.ts';
 import { FigmaNodes } from '../../src/figma/figma-nodes.ts';
 import { createMcpServer } from '../../src/mcp/server.ts';
 import type { FakeFigma } from './fake-figma.ts';
@@ -23,6 +24,7 @@ export async function connectClient(figma: FakeFigma): Promise<Harness> {
   const tabs = fakeTabPool(figma);
   const server = createMcpServer({
     nodes: new FigmaNodes(tabs),
+    images: new FigmaImages(tabs),
     assets: new AssetStore(assetsDir),
     design: new DesignService({
       exporter: new FigmaDesignExporter(tabs),

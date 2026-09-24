@@ -1,16 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ImageFormat } from '../images/image-size.ts';
+import type { ExportFormat, RasterFormat } from '../images/image-size.ts';
 
 const MAX_SLUG_LENGTH = 48;
 
-export interface AssetMeta {
+export interface NodeExportMeta {
   fileKey: string;
   nodeId: string;
   name: string;
-  format: ImageFormat;
+  format: ExportFormat;
   scale: number;
+}
+
+export interface ImageFillMeta {
+  fileKey: string;
+  imageRef: string;
+  format: RasterFormat;
 }
 
 function slugify(name: string): string {
@@ -24,7 +30,7 @@ function slugify(name: string): string {
   return slug || 'node';
 }
 
-function assetFileName({ nodeId, name, format, scale }: AssetMeta): string {
+function nodeExportFileName({ nodeId, name, format, scale }: NodeExportMeta): string {
   const id = nodeId.replaceAll(':', '-').replaceAll(';', '_');
   const suffix = format !== 'svg' && scale !== 1 ? `@${scale}x` : '';
 
@@ -38,9 +44,16 @@ export class AssetStore {
     this.#dir = dir;
   }
 
-  async save(meta: AssetMeta, data: Buffer): Promise<string> {
-    const dir = join(this.#dir, meta.fileKey);
-    const fileName = assetFileName(meta);
+  saveNodeExport(meta: NodeExportMeta, data: Buffer): Promise<string> {
+    return this.#write(meta.fileKey, nodeExportFileName(meta), data);
+  }
+
+  saveImageFill({ fileKey, imageRef, format }: ImageFillMeta, data: Buffer): Promise<string> {
+    return this.#write(fileKey, `image_${imageRef}.${format}`, data);
+  }
+
+  async #write(fileKey: string, fileName: string, data: Buffer): Promise<string> {
+    const dir = join(this.#dir, fileKey);
     const path = join(dir, fileName);
     const tempPath = join(dir, `.${fileName}.${randomUUID()}.tmp`);
 
