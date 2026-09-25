@@ -1,6 +1,7 @@
 import { Chrome } from './browser/chrome.ts';
 import {
   ASSETS_DIR,
+  DEBUG_API,
   GPU,
   HOST,
   PORT,
@@ -28,7 +29,15 @@ async function main(): Promise<void> {
   const nodes = new FigmaNodes(tabs);
   const images = new FigmaImages(tabs);
   const assets = new AssetStore(ASSETS_DIR);
-  const app = createHttpApp({ tabs, nodes, images, assets, chrome, port: PORT });
+  const app = createHttpApp({
+    tabs,
+    nodes,
+    images,
+    assets,
+    chrome,
+    port: PORT,
+    debugApi: DEBUG_API,
+  });
 
   let shuttingDown = false;
   const shutdown = async (signal: string) => {
@@ -48,7 +57,7 @@ async function main(): Promise<void> {
   }
 
   await app.listen({ host: HOST, port: PORT });
-  log(`listening on http://${HOST}:${PORT} (mcp: /mcp, debug: /api)`);
+  log(`listening on http://${HOST}:${PORT} (mcp: /mcp${DEBUG_API ? ', debug: /api' : ''})`);
 }
 
 main().catch((error: unknown) => {

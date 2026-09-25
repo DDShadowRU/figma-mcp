@@ -9,7 +9,7 @@ pnpm install
 pnpm figma-login # один раз: вход в Figma в отдельном профиле Chrome
 pnpm build       # сборка в dist/
 pnpm start       # запуск демона из dist/
-pnpm dev         # node --watch src/index.ts, без сборки
+pnpm dev         # node --watch src/index.ts с отладочным API, без сборки
 pnpm typecheck   # tsc --noEmit
 pnpm test        # vitest run, test:watch для перезапуска при изменениях
 pnpm inspect     # MCP Inspector, подключается к запущенному демону
@@ -31,6 +31,8 @@ pnpm format      # prettier --write, format:check только проверка
 ```
 
 ## Отладочный API
+
+Включается переменной `FIGMA_MCP_DEBUG=1`.
 
 | Метод  | Путь                            | Описание                                                   |
 | ------ | ------------------------------- | ---------------------------------------------------------- |

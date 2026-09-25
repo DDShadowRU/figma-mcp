@@ -5,9 +5,10 @@ import { mcpRoutes } from './mcp-routes.ts';
 
 export interface HttpAppDeps extends DebugRoutesDeps, ToolDeps {
   port: number;
+  debugApi: boolean;
 }
 
-export function createHttpApp({ port, ...deps }: HttpAppDeps): FastifyInstance {
+export function createHttpApp({ port, debugApi, ...deps }: HttpAppDeps): FastifyInstance {
   const app = Fastify({ bodyLimit: 10 * 1024 * 1024 });
 
   const allowedHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
@@ -18,7 +19,9 @@ export function createHttpApp({ port, ...deps }: HttpAppDeps): FastifyInstance {
   });
 
   app.register(mcpRoutes(deps));
-  app.register(debugRoutes(deps), { prefix: '/api' });
+  if (debugApi) {
+    app.register(debugRoutes(deps), { prefix: '/api' });
+  }
 
   return app;
 }
