@@ -8,10 +8,10 @@ Body/M={"fontFamily":"Inter","fontStyle":"Regular","fontWeight":400,"fontSize":1
 Brand/Primary=["#2563EB"]
 
 NODES:
-[FRAME] "card" #2:8 size=360x193 layout={"mode":"column","padding":"24px","gap":"16px","sizing":{"horizontal":"contextual","vertical":"hug"},"designedWidth":"360px"} fills=Surface/Default strokes=["#E5E7EB"] strokeWeight=1px effects=Shadow/Card borderRadius=16px
+[FRAME] "card" #2:8 layout={"mode":"column","padding":"24px","gap":"16px","sizing":{"horizontal":"fixed","vertical":"hug"},"dimensions":{"width":360,"height":193}} fills=Surface/Default strokes=["#E5E7EB"] strokeWeight=1px effects=Shadow/Card borderRadius=16px
   [TEXT] #2:9 layout=layout_177c5efc fills=Text/Primary textStyle=Heading/H3 text="Стоимость подписки"
   [TEXT] #2:10 layout={"mode":"none","sizing":{"horizontal":"fill","vertical":"hug"}} fills=["#6B7280"] textStyle=Body/M text="Выберите тариф и срок оплаты, итоговая сумма пересчитается автоматически."
   [FRAME] "Actions" #2:11 layout={"mode":"row","alignItems":"center","gap":"12px","sizing":{"horizontal":"hug","vertical":"hug"}}
     [FRAME] "Button" #2:12 layout={"mode":"row","padding":"12px 20px","sizing":{"horizontal":"hug","vertical":"hug"}} fills=Brand/Primary borderRadius=8px
-      [TEXT] #2:13 layout=layout_177c5efc fills=["#FFFFFF"] textStyle={"fontFamily":"Inter","fontStyle":"Semi Bold","fontWeight":600,"fontSize":14,"textAlignHorizontal":"LEFT","textAlignVertical":"TOP"} text="Продолжить"
-    [TEXT] #2:14 layout=layout_177c5efc fills=Brand/Primary textStyle={"fontFamily":"Inter","fontStyle":"Medium","fontWeight":500,"fontSize":14,"textAlignHorizontal":"LEFT","textAlignVertical":"TOP","textDecoration":"UNDERLINE"} text="Подробнее"
+      [TEXT] #2:13 layout=layout_177c5efc fills=["#FFFFFF"] textStyle={"fontFamily":"Inter","fontStyle":"Semi Bold","fontWeight":600,"fontSize":14,"lineHeight":"normal","textAlignHorizontal":"LEFT","textAlignVertical":"TOP"} text="Продолжить"
+    [TEXT] #2:14 layout=layout_177c5efc fills=Brand/Primary textStyle={"fontFamily":"Inter","fontStyle":"Medium","fontWeight":500,"fontSize":14,"lineHeight":"normal","textAlignHorizontal":"LEFT","textAlignVertical":"TOP","textDecoration":"UNDERLINE"} text="Подробнее"

@@ -17,7 +17,8 @@ interface FakeNode {
   name: string;
   type: string;
   parent: FakeNode | null;
-  children?: FakeNode[];
+  layers: FakeNode[];
+  children: FakeNode[];
   visible?: boolean;
   width?: number;
   height?: number;
@@ -72,14 +73,19 @@ function jpgBytes(width: number, height: number): Uint8Array {
   return data;
 }
 
+function renderBounds(node: FakeNode): Rect | null | undefined {
+  return 'absoluteRenderBounds' in node ? node.absoluteRenderBounds : node.absoluteBoundingBox;
+}
+
 function contentSize(node: FakeNode): { width: number; height: number } {
   if (node.type !== 'PAGE') {
-    const rect = node.absoluteRenderBounds ?? node.absoluteBoundingBox ?? DEFAULT_BOUNDS;
+    const rect = renderBounds(node) ?? DEFAULT_BOUNDS;
     return { width: rect.width, height: rect.height };
   }
-  const rects = (node.children ?? []).flatMap((child) =>
-    child.visible && child.absoluteRenderBounds ? [child.absoluteRenderBounds] : []
-  );
+  const rects = node.layers.flatMap((child) => {
+    const rect = child.visible && renderBounds(child);
+    return rect ? [rect] : [];
+  });
   const left = Math.min(...rects.map((rect) => rect.x));
   const top = Math.min(...rects.map((rect) => rect.y));
   const right = Math.max(...rects.map((rect) => rect.x + rect.width));
@@ -105,40 +111,68 @@ function defaultExport(node: FakeNode, json: unknown): ExportFn {
   };
 }
 
-function attach(node: FakeNode, children: FakeNode[]): FakeNode {
-  node.children = children;
+function attach(node: Omit<FakeNode, 'layers' | 'children'>, children: FakeNode[]): FakeNode {
+  const attached = Object.assign(node, { layers: children, children });
   for (const child of children) {
-    child.parent = node;
+    child.parent = attached;
   }
-  return node;
+  return attached;
 }
 
 export function frame(props: NodeProps, children: FakeNode[] = []): FakeNode {
   const bounds = props.bounds ?? DEFAULT_BOUNDS;
   const visible = props.visible ?? true;
-  const renderBounds = props.renderBounds === undefined && visible ? bounds : props.renderBounds;
-  const node: FakeNode = {
-    id: props.id,
-    name: props.name ?? props.id,
-    type: props.type ?? 'FRAME',
-    parent: null,
-    visible,
-    width: bounds.width,
-    height: bounds.height,
-    absoluteBoundingBox: bounds,
-    absoluteRenderBounds: renderBounds ?? null,
-  };
+  const render = props.renderBounds === undefined && visible ? bounds : props.renderBounds;
+  const node = attach(
+    {
+      id: props.id,
+      name: props.name ?? props.id,
+      type: props.type ?? 'FRAME',
+      parent: null,
+      visible,
+      width: bounds.width,
+      height: bounds.height,
+      absoluteBoundingBox: bounds,
+    },
+    children
+  );
+
+  if (node.type !== 'SECTION') {
+    node.absoluteRenderBounds = render ?? null;
+  }
   node.exportAsync = props.exportAsync ?? defaultExport(node, props.json);
-  return attach(node, children);
+  return node;
 }
 
-export function page(
-  { id, name = id }: { id: string; name?: string },
-  children: FakeNode[] = []
-): FakeNode {
-  const node: FakeNode = { id, name, type: 'PAGE', parent: null };
-  node.exportAsync = defaultExport(node, undefined);
-  return attach(node, children);
+interface PageProps {
+  id: string;
+  name?: string;
+  unreadableChildren?: boolean;
+}
+
+function pageJson(node: FakeNode): unknown {
+  return {
+    document: {
+      children: node.layers.map((child) => ({
+        visible: child.visible,
+        absoluteRenderBounds: renderBounds(child) ?? null,
+      })),
+    },
+  };
+}
+
+export function page({ id, name = id, unreadableChildren }: PageProps, children: FakeNode[] = []) {
+  const node = attach({ id, name, type: 'PAGE', parent: null }, children);
+  node.exportAsync = defaultExport(node, pageJson(node));
+  if (unreadableChildren) {
+    // Так Plugin API падает на странице со слоем незнакомого ему типа.
+    Object.defineProperty(node, 'children', {
+      get() {
+        throw new Error('in get_children: Internal Figma error: Unknown node type');
+      },
+    });
+  }
+  return node;
 }
 
 export function fakeFigma(...pages: FakeNode[]): FakeFigma {
@@ -153,7 +187,7 @@ export function fakeFigmaWithImages(
   const index = new Map<string, FakeNode>();
   const walk = (node: FakeNode) => {
     index.set(node.id, node);
-    node.children?.forEach(walk);
+    node.layers.forEach(walk);
   };
   walk(root);
 

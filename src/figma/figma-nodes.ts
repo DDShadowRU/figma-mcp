@@ -1,4 +1,9 @@
-import type { BaseNode, PluginAPI } from '@figma/plugin-typings/plugin-api-standalone.js';
+import type {
+  BaseNode,
+  PluginAPI,
+  Rect,
+  SceneNode,
+} from '@figma/plugin-typings/plugin-api-standalone.js';
 import { z } from 'zod';
 import type { Size } from '../geometry.ts';
 import { readImageSize, type ExportFormat } from '../images/image-format.ts';
@@ -62,35 +67,43 @@ async function inspectRenderableInPage(
     }
   }
 
-  let renderSize: Size | null = null;
-  if (node.type === 'PAGE') {
-    let left = Infinity;
-    let top = Infinity;
-    let right = -Infinity;
-    let bottom = -Infinity;
-    for (const child of node.children) {
-      const rect = child.visible && 'absoluteRenderBounds' in child && child.absoluteRenderBounds;
-      if (rect) {
-        left = Math.min(left, rect.x);
-        top = Math.min(top, rect.y);
-        right = Math.max(right, rect.x + rect.width);
-        bottom = Math.max(bottom, rect.y + rect.height);
-      }
-    }
-    if (left < right && top < bottom) {
-      renderSize = { width: right - left, height: bottom - top };
-    }
+  type Bounded = SceneNode | { visible?: boolean; absoluteRenderBounds: Rect | null };
+  const renderBounds = (scene: Bounded): Rect | null =>
+    'absoluteRenderBounds' in scene ? scene.absoluteRenderBounds : scene.absoluteBoundingBox;
+
+  let layers: readonly Bounded[];
+  if (node.type !== 'PAGE') {
+    layers = [node];
   } else {
-    const rect =
-      ('absoluteRenderBounds' in node ? node.absoluteRenderBounds : null) ??
-      node.absoluteBoundingBox;
-    if (rect && rect.width > 0 && rect.height > 0) {
-      renderSize = { width: rect.width, height: rect.height };
+    try {
+      layers = node.children;
+    } catch {
+      // Plugin API не может перечислить детей страницы, если среди них есть слой
+      // незнакомого ему типа. JSON-экспорт такие слои пропускает.
+      const json = (await node.exportAsync({ format: 'JSON_REST_V1' })) as {
+        document: { children: Bounded[] };
+      };
+      layers = json.document.children;
     }
   }
-  if (!renderSize) {
+  const rects = layers.filter((layer) => layer.visible !== false).map(renderBounds);
+
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const rect of rects) {
+    if (rect) {
+      left = Math.min(left, rect.x);
+      top = Math.min(top, rect.y);
+      right = Math.max(right, rect.x + rect.width);
+      bottom = Math.max(bottom, rect.y + rect.height);
+    }
+  }
+  if (!(left < right && top < bottom)) {
     return { error: 'empty' };
   }
+  const renderSize: Size = { width: right - left, height: bottom - top };
 
   return {
     id: node.id,

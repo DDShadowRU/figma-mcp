@@ -1,23 +1,20 @@
 import {
-  allExtractors,
+  componentExtractor,
   simplifyRawFigmaObject,
-  visualsExtractor,
   type SimplifiedDesign,
 } from 'figma-developer-mcp';
 import { PublicError } from '../errors.ts';
 import type { ExportedDesign } from '../figma/figma-nodes.ts';
-import { roundSize, type Size } from '../geometry.ts';
 import { ContentColors } from './content-colors.ts';
-import { visualsWithPaintsExtractor } from './paints-extractor.ts';
+import { rootLayoutExtractor } from './root-layout.ts';
+import { StyleRegistry } from './style-registry.ts';
+import { createTextExtractor } from './text-extractor.ts';
 import { TreeWriter, type RenderOptions } from './tree-writer.ts';
+import { createVisualsExtractor } from './visuals-extractor.ts';
 
 export type { SimplifiedDesign };
 export type SimplifiedNode = SimplifiedDesign['nodes'][number];
 export type ElementBody = SimplifiedDesign['elements'][string];
-
-const EXTRACTORS = allExtractors.map((extractor) =>
-  extractor === visualsExtractor ? visualsWithPaintsExtractor : extractor
-);
 
 type RawDesign = Extract<Parameters<typeof simplifyRawFigmaObject>[0], { nodes: unknown }>;
 
@@ -45,12 +42,10 @@ function treeDepth(nodes: SimplifiedNode[]): number {
 export class DesignDocument {
   readonly #nodeId: string;
   readonly #design: SimplifiedDesign;
-  readonly #rootSize: Size | undefined;
 
-  private constructor(nodeId: string, design: SimplifiedDesign, rootSize: Size | undefined) {
+  private constructor(nodeId: string, design: SimplifiedDesign) {
     this.#nodeId = nodeId;
     this.#design = design;
-    this.#rootSize = rootSize;
   }
 
   static async fromExport({ nodeId, data }: ExportedDesign): Promise<DesignDocument> {
@@ -58,22 +53,25 @@ export class DesignDocument {
     // JSON_REST_V1 отдаёт одну запись из nodes ответа REST API, а из остального
     // ответа библиотека читает только name, который мы не выводим.
     const raw = { name: '', nodes: { [nodeId]: entry } } as RawDesign;
+    const styles = new StyleRegistry();
     const contentColors = new ContentColors();
-    const design = await simplifyRawFigmaObject(raw, [...EXTRACTORS, contentColors.extractor], {
+    const extractors = [
+      rootLayoutExtractor,
+      createTextExtractor(styles),
+      createVisualsExtractor(styles),
+      componentExtractor,
+      styles.extractor,
+      contentColors.extractor,
+    ];
+    const design = await simplifyRawFigmaObject(raw, extractors, {
       afterChildren: contentColors.afterChildren,
     });
     contentColors.restoreNamedStyles(design);
-    return new DesignDocument(nodeId, design, DesignDocument.#boundingSize(entry.document));
-  }
-
-  // Библиотека не выводит размер корневой ноды, а агенту нужна, например, ширина экрана.
-  static #boundingSize(node: RawDesign['nodes'][string]['document']): Size | undefined {
-    const box = 'absoluteBoundingBox' in node ? node.absoluteBoundingBox : null;
-    return box ? roundSize(box) : undefined;
+    return new DesignDocument(nodeId, design);
   }
 
   #render(options: RenderOptions): string {
-    return new TreeWriter(this.#design, this.#rootSize, options).write();
+    return new TreeWriter(this.#design, options).write();
   }
 
   renderWithin(maxChars: number, depth?: number): string {

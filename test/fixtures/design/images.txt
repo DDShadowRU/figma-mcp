@@ -9,7 +9,7 @@ ELEMENTS:
 EL-83e917bb [RECTANGLE] layout=layout_a56f717b fills=Media/Hero
 
 NODES:
-[FRAME] "images" #7:10 size=796x112 layout={"mode":"row","padding":"16px","gap":"12px","sizing":{"horizontal":"hug","vertical":"hug"}} fills=["#FFFFFF"]
+[FRAME] "images" #7:10 layout={"mode":"row","padding":"16px","gap":"12px","sizing":{"horizontal":"hug","vertical":"hug"},"dimensions":{"width":796,"height":112}} fills=["#FFFFFF"]
   [RECTANGLE] "Cover" #7:11 layout=layout_a56f717b fills=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"cover","opacity":0.5,"filters":{"exposure":0.2,"saturation":-1}}]
   [RECTANGLE] "Crop" #7:12 layout={"mode":"none","sizing":{"horizontal":"fixed","vertical":"fixed"},"dimensions":{"width":120,"height":80}} fills=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"crop","css":"background-size: 200% 200%; background-position: 50% 20%"}]
   [RECTANGLE] "Fit rotated" #7:13 layout=layout_a56f717b fills=[{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"contain","rotate":"90deg"}]

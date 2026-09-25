@@ -123,6 +123,90 @@ test('схлопнутая иконка сохраняет видимые цве
   expect(text).toContain('contentColors=["Brand/Primary","#00FF00"]');
 });
 
+describe('варианты именованного стиля', () => {
+  const root = (children: unknown[], styles: Record<string, unknown>) =>
+    DesignDocument.fromExport({
+      nodeId: '1:1',
+      data: {
+        document: {
+          id: '1:1',
+          name: 'root',
+          type: 'FRAME',
+          visible: true,
+          absoluteBoundingBox: { x: 0, y: 0, width: 1000, height: 1000 },
+          children,
+        },
+        components: {},
+        componentSets: {},
+        styles,
+        schemaVersion: 0,
+      },
+    });
+
+  test('один градиентный стиль на нодах разных пропорций', async () => {
+    const gradient = {
+      type: 'GRADIENT_LINEAR',
+      gradientHandlePositions: [
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+        { x: 1, y: -1 },
+      ],
+      gradientStops: [
+        { position: 0, color: { r: 0, g: 0, b: 0, a: 1 } },
+        { position: 1, color: { r: 1, g: 1, b: 1, a: 1 } },
+      ],
+    };
+    const frame = (id: string, width: number, height: number) => ({
+      id,
+      name: id,
+      type: 'FRAME',
+      visible: true,
+      absoluteBoundingBox: { x: 0, y: 0, width, height },
+      fills: [gradient],
+      styles: { fill: 'S:1' },
+    });
+    const document = await root([frame('1:2', 100, 100), frame('1:3', 891, 91)], {
+      'S:1': { key: 'k', name: 'Brand/Gradient', styleType: 'FILL', description: '' },
+    });
+    const text = document.renderWithin(Infinity);
+
+    expect(text).toMatch(
+      /^Brand\/Gradient=\[\{"type":"GRADIENT_LINEAR","gradient":"linear-gradient\(135deg/m
+    );
+    expect(text).toMatch(
+      /^"Brand\/Gradient \(2\)"=\[\{"type":"GRADIENT_LINEAR","gradient":"linear-gradient\(174.2deg/m
+    );
+    expect(text).toMatch(/#1:2 .* fills=Brand\/Gradient\n/);
+    expect(text).toMatch(/#1:3 .* fills="Brand\/Gradient \(2\)"\n/);
+  });
+
+  test('Auto у одной ноды не меняет стиль остальных', async () => {
+    const text = (id: string, style: Record<string, unknown>) => ({
+      id,
+      name: id,
+      type: 'TEXT',
+      visible: true,
+      absoluteBoundingBox: { x: 0, y: 0, width: 100, height: 20 },
+      characters: id,
+      style: { fontFamily: 'Inter', fontWeight: 400, fontSize: 14, ...style },
+      styles: { text: 'S:2' },
+    });
+    const document = await root(
+      [
+        text('1:2', { lineHeightUnit: 'PIXELS', lineHeightPx: 20 }),
+        text('1:3', { lineHeightUnit: 'INTRINSIC_%' }),
+      ],
+      { 'S:2': { key: 'k', name: 'Body', styleType: 'TEXT', description: '' } }
+    );
+    const output = document.renderWithin(Infinity);
+
+    expect(output).toMatch(/^Body=.*"lineHeight":"20px"/m);
+    expect(output).toMatch(/^"Body \(2\)"=.*"lineHeight":"normal"/m);
+    expect(output).toMatch(/#1:2 .*textStyle=Body /);
+    expect(output).toMatch(/#1:3 .*textStyle="Body \(2\)" /);
+  });
+});
+
 describe('renderWithin', () => {
   const MAX_DEPTH = 3;
 

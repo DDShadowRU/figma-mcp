@@ -102,11 +102,14 @@ describe('get_screenshot', () => {
     expect(result.structuredContent).toMatchObject({ node: { id: '1:2', name: 'Card' } });
   });
 
-  test('размер страницы считается по видимым детям', async () => {
+  test.each([
+    { case: 'читаются через Plugin API', unreadableChildren: false },
+    { case: 'не читаются через Plugin API', unreadableChildren: true },
+  ])('размер страницы считается по видимым детям, дети $case', async ({ unreadableChildren }) => {
     const figma = fakeFigma(
-      page({ id: '0:1', name: 'Page' }, [
+      page({ id: '0:1', name: 'Page', unreadableChildren }, [
         frame({ id: '1:2', bounds: { x: 0, y: 0, width: 100, height: 100 } }),
-        frame({ id: '1:3', bounds: { x: 200, y: 300, width: 100, height: 100 } }),
+        frame({ id: '1:3', type: 'SECTION', bounds: { x: 200, y: 300, width: 100, height: 100 } }),
         frame({ id: '1:4', visible: false, bounds: { x: 0, y: 0, width: 5000, height: 5000 } }),
       ])
     );
@@ -125,7 +128,7 @@ describe('get_screenshot', () => {
       error: new FigmaNodeNotRenderableError('1:3', 'hidden'),
     },
     {
-      case: 'линия без обводки',
+      case: 'всё содержимое фрейма скрыто',
       nodeId: '1:4',
       error: new FigmaNodeNotRenderableError('1:4', 'empty'),
     },
@@ -148,12 +151,7 @@ describe('get_screenshot', () => {
     const figma = fakeFigma(
       page({ id: '0:1' }, [
         frame({ id: '1:2', visible: false }, [frame({ id: '1:3' })]),
-        frame({
-          id: '1:4',
-          type: 'LINE',
-          bounds: { x: 0, y: 0, width: 100, height: 0 },
-          renderBounds: null,
-        }),
+        frame({ id: '1:4', renderBounds: null }),
       ]),
       page({ id: '0:2' }, [frame({ id: '2:1', visible: false })])
     );
@@ -328,7 +326,7 @@ describe('get_design', () => {
       name: 'Card',
       type: 'FRAME',
       visible: true,
-      absoluteBoundingBox: { x: 0, y: 0, width: 320.004, height: 200 },
+      absoluteBoundingBox: { x: 0, y: 0, width: 320, height: 200 },
       children: [],
     },
     components: {},
@@ -344,12 +342,12 @@ describe('get_design', () => {
       ])
     );
 
-  test('возвращает текстовое дерево с размером корня', async () => {
+  test('возвращает текстовое дерево, id в формате 1-2 нормализуется', async () => {
     const { client } = await connectClient(figma());
     const result = await call(client, 'get_design', { nodeId: '1-2' });
 
     expect(result.isError).toBeUndefined();
-    expect(textOf(result)).toContain('"Card" #1:2 size=320x200');
+    expect(textOf(result)).toContain('"Card" #1:2');
   });
 
   test.each([

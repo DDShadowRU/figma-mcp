@@ -1,7 +1,8 @@
 import { visualsExtractor, type ExtractorFn, type TraversalContext } from 'figma-developer-mcp';
-import { round } from '../geometry.ts';
+import { round, type Size } from '../geometry.ts';
+import { linearGradientCss } from './linear-gradient.ts';
+import type { RawNode } from './raw-node.ts';
 
-type RawNode = Parameters<ExtractorFn>[0];
 type SimplifiedNode = Parameters<ExtractorFn>[1];
 type KnownPaint = Extract<RawNode, { fills: unknown }>['fills'][number];
 type ImagePaint = Extract<KnownPaint, { type: 'IMAGE' }>;
@@ -33,11 +34,16 @@ export function isLibraryPaint(paint: RawPaint): paint is KnownPaint {
   return LIBRARY_PAINT_TYPES.has(paint.type);
 }
 
-function isPlainColor(paint: RawPaint): boolean {
-  return (
-    (paint.type === 'SOLID' || paint.type.startsWith('GRADIENT_')) &&
-    NORMAL_BLEND_MODES.has(paint.blendMode)
-  );
+// Линейный градиент библиотека считает без размера ноды.
+const EXACT_LIBRARY_PAINT_TYPES = new Set([
+  'SOLID',
+  'GRADIENT_RADIAL',
+  'GRADIENT_ANGULAR',
+  'GRADIENT_DIAMOND',
+]);
+
+function isExactInLibrary(paint: RawPaint): boolean {
+  return EXACT_LIBRARY_PAINT_TYPES.has(paint.type) && NORMAL_BLEND_MODES.has(paint.blendMode);
 }
 
 export function hasCropCss(paint: unknown): boolean {
@@ -108,10 +114,14 @@ function imageAdjustments({ opacity, rotation, filters }: ImagePaint): Record<st
   return adjustments;
 }
 
-function formatPaint(paint: RawPaint): unknown {
+function formatPaint(paint: RawPaint, size: Size | undefined): unknown {
   const blend = NORMAL_BLEND_MODES.has(paint.blendMode) ? {} : { blendMode: paint.blendMode };
   if (!isLibraryPaint(paint)) {
     return { type: paint.type, ...blend };
+  }
+  const gradient = paint.type === 'GRADIENT_LINEAR' && size && linearGradientCss(paint, size);
+  if (gradient) {
+    return { type: paint.type, gradient, ...blend };
   }
 
   switch (paint.type) {
@@ -142,7 +152,13 @@ function formatPaint(paint: RawPaint): unknown {
 }
 
 // undefined означает, что вывод figma-developer-mcp для этих слоёв и так точный.
-export function formatPaints(paints: readonly RawPaint[]): unknown[] | undefined {
+// Без размера ноды линейный градиент выводится как у библиотеки.
+export function formatPaints(
+  paints: readonly RawPaint[],
+  size: Size | undefined
+): unknown[] | undefined {
   const visible = paints.filter(isVisible).reverse();
-  return visible.every(isPlainColor) ? undefined : visible.map(formatPaint);
+  return visible.every(isExactInLibrary)
+    ? undefined
+    : visible.map((paint) => formatPaint(paint, size));
 }

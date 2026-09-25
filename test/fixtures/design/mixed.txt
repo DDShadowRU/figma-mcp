@@ -6,9 +6,9 @@ ts1={"fontStyle":"Bold","fills":["#16A34A"]}
 ts2={"fontStyle":"Italic"}
 
 NODES:
-[FRAME] "mixed" #2:40 size=667x112 layout={"mode":"row","padding":"16px","gap":"12px","sizing":{"horizontal":"hug","vertical":"hug"}} fills=["#FFFFFF"]
+[FRAME] "mixed" #2:40 layout={"mode":"row","padding":"16px","gap":"12px","sizing":{"horizontal":"hug","vertical":"hug"},"dimensions":{"width":667,"height":112}} fills=["#FFFFFF"]
   [RECTANGLE] "Gradient" #2:41 layout={"mode":"none","sizing":{"horizontal":"fixed","vertical":"fixed"},"dimensions":{"width":120,"height":80}} fills=[{"type":"GRADIENT_LINEAR","gradient":"linear-gradient(90deg, rgba(99, 102, 242, 1) 0%, rgba(237, 71, 153, 1) 100%)"}] borderRadius=12px
   [RECTANGLE] "Photo" #2:42 layout=layout_a56f717b fills=["rgba(0, 0, 0, 0.2)",{"type":"IMAGE","imageRef":"1d49147bbb6cee87ecc097a129a7d17d9ad64424","fit":"cover"}] borderRadius=40px
-  [TEXT] #2:43 layout={"mode":"none","sizing":{"horizontal":"hug","vertical":"hug"}} fills=["#111827"] textStyle={"fontFamily":"Inter","fontStyle":"Regular","fontWeight":400,"fontSize":14,"textAlignHorizontal":"LEFT","textAlignVertical":"TOP"} boldWeight=700 text="Цена: {ts1}**1 990 ₽**{/ts1} в месяц, {ts2}~~*без скрытых платежей*~~{/ts2}"
-  [RECTANGLE] "Dashed" #2:44 layout=layout_a56f717b strokes=["#9CA3AF"] strokeWeight=2px strokeDashes=[6,4] opacity=0.6000000238418579
+  [TEXT] #2:43 layout={"mode":"none","sizing":{"horizontal":"hug","vertical":"hug"}} fills=["#111827"] textStyle={"fontFamily":"Inter","fontStyle":"Regular","fontWeight":400,"fontSize":14,"lineHeight":"normal","textAlignHorizontal":"LEFT","textAlignVertical":"TOP"} boldWeight=700 text="Цена: {ts1}**1 990 ₽**{/ts1} в месяц, {ts2}~~*без скрытых платежей*~~{/ts2}"
+  [RECTANGLE] "Dashed" #2:44 layout=layout_a56f717b strokes=["#9CA3AF"] strokeWeight=2px strokeDashes=[6,4] opacity=0.6
   [ELLIPSE] "Sticker" #2:46 layout={"mode":"none","sizing":{"horizontal":"fixed","vertical":"fixed"},"position":"absolute","locationRelativeToParent":{"x":4,"y":-2.21},"dimensions":{"width":29.39,"height":29.39}} fills=["#F59E0B"]

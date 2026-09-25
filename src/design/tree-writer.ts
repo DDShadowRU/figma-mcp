@@ -1,4 +1,3 @@
-import type { Size } from '../geometry.ts';
 import type { NodeWithContentColors } from './content-colors.ts';
 import type { ElementBody, SimplifiedDesign, SimplifiedNode } from './design-document.ts';
 import { hasCropCss, PAINT_FIELDS } from './paints.ts';
@@ -85,7 +84,6 @@ function renderFields(fields: object, keys: readonly string[] = Object.keys(fiel
 
 export class TreeWriter {
   readonly #design: SimplifiedDesign;
-  readonly #rootSize: Size | undefined;
   readonly #options: RenderOptions;
   readonly #nodeLines: string[] = [];
   readonly #styles = new Set<string>();
@@ -95,9 +93,8 @@ export class TreeWriter {
   #layeredPaints = false;
   #hasCrop = false;
 
-  constructor(design: SimplifiedDesign, rootSize: Size | undefined, options: RenderOptions) {
+  constructor(design: SimplifiedDesign, options: RenderOptions) {
     this.#design = design;
-    this.#rootSize = rootSize;
     this.#options = options;
   }
 
@@ -159,9 +156,6 @@ export class TreeWriter {
       parts.push(JSON.stringify(node.name));
     }
     parts.push(`#${node.id}`);
-    if (level === 0 && this.#rootSize) {
-      parts.push(`size=${this.#rootSize.width}x${this.#rootSize.height}`);
-    }
     if (node.template !== undefined) {
       parts.push(`template=${node.template}`);
       this.#elements.add(node.template);
