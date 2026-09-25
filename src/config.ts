@@ -30,10 +30,13 @@ export const DESIGN_MAX_CHARS = 80_000;
 export const TAB_IDLE_TTL_MS = 10 * 60_000;
 export const TAB_LOAD_TIMEOUT_MS = 90_000;
 
-export const PROFILE_DIR = join(
-  process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'),
-  SERVER_NAME,
-  'chrome-profile'
+export const PROFILE_DIR = resolve(
+  process.env.FIGMA_MCP_PROFILE_DIR ||
+    join(
+      process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'),
+      SERVER_NAME,
+      'chrome-profile'
+    )
 );
 
 export const ASSETS_DIR = resolve(
