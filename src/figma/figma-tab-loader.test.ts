@@ -2,8 +2,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { describe, expect, test } from 'vitest';
 import { TabClosedError } from '../browser/tab-pool.ts';
+import { toolHandler } from '../mcp/tool-handler.ts';
 import {
   FigmaAuthError,
+  FigmaFileRedirectError,
   FigmaFileUnavailableError,
   FigmaLoadError,
   FigmaReadOnlyError,
@@ -17,6 +19,7 @@ interface PageScript {
   status?: number;
   gotoError?: Error;
   redirectTo?: string;
+  redirectAfterPolls?: number;
   readyAfterPolls?: number;
   readOnly?: boolean;
 }
@@ -40,12 +43,16 @@ class FakePage {
     if (this.#script.gotoError) {
       throw this.#script.gotoError;
     }
-    this.#url = this.#script.redirectTo ?? url;
+    this.#url =
+      this.#script.redirectAfterPolls === undefined ? (this.#script.redirectTo ?? url) : url;
     return { status: () => this.#script.status ?? 200 };
   }
 
   frames() {
     const ready = ++this.#polls > (this.#script.readyAfterPolls ?? 0);
+    if (this.#polls === this.#script.redirectAfterPolls && this.#script.redirectTo) {
+      this.#url = this.#script.redirectTo;
+    }
     return [{ detached: false, evaluate: async () => ready }];
   }
 
@@ -130,3 +137,30 @@ test('отмена из пула пробрасывает причину отм�
   await expect(result).rejects.toBeInstanceOf(TabClosedError);
   expect(page.closed).toBe(true);
 });
+
+test.each([
+  { path: '/files', redirectAfterPolls: undefined },
+  { path: '/files/team/123/recents-and-sharing/recently-viewed?fuid=456', redirectAfterPolls: 2 },
+])(
+  'редирект на $path возвращает агенту ошибку с инструкцией входа',
+  async ({ path, redirectAfterPolls }) => {
+    const redirectTo = `https://www.figma.com${path}`;
+    const { page, result } = open({
+      redirectTo,
+      redirectAfterPolls,
+      readyAfterPolls: Infinity,
+    });
+    const handle = toolHandler('get_design', async () => {
+      await result;
+      return {};
+    });
+
+    const response = await handle({});
+
+    expect(response).toEqual({
+      isError: true,
+      content: [{ type: 'text', text: new FigmaFileRedirectError([]).message }],
+    });
+    expect(page.closed).toBe(true);
+  }
+);

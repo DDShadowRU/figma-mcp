@@ -5,6 +5,7 @@ import type { TabFactory } from '../browser/tab-pool.ts';
 import { PublicError } from '../errors.ts';
 import {
   FigmaAuthError,
+  FigmaFileRedirectError,
   FigmaFileUnavailableError,
   FigmaLoadError,
   FigmaReadOnlyError,
@@ -80,8 +81,12 @@ export class FigmaTabLoader implements TabFactory<FigmaTab> {
 
     for (;;) {
       deadline.throwIfAborted();
-      if (new URL(page.url()).pathname.startsWith('/login')) {
-        throw new FigmaAuthError([`redirect ${page.url()}`]);
+      const url = new URL(page.url());
+      if (url.pathname.startsWith('/login')) {
+        throw new FigmaAuthError([`redirect ${url}`]);
+      }
+      if (url.pathname === '/files' || url.pathname.startsWith('/files/')) {
+        throw new FigmaFileRedirectError([`redirect ${url}`]);
       }
 
       const frame = await findPluginApiFrame(page);
