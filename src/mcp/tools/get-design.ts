@@ -31,6 +31,7 @@ export function registerGetDesignTool(server: McpServer, { nodes }: ToolDeps): v
         readOnlyHint: true,
         idempotentHint: true,
       },
+      _meta: { 'anthropic/maxResultSizeChars': DESIGN_MAX_CHARS },
     },
     toolHandler('get_design', async ({ fileKey, nodeId, depth }) => {
       const document = await DesignDocument.fromExport(await nodes.exportDesign(fileKey, nodeId));

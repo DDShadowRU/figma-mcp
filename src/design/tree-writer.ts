@@ -1,66 +1,21 @@
 import type { NodeWithContentColors } from './content-colors.ts';
 import type { ElementBody, SimplifiedDesign, SimplifiedNode } from './design-document.ts';
+import { maybeQuote, orderedKeys, renderFields } from './fields.ts';
+import type { NodeIndex } from './node-index.ts';
 import { hasCropCss, PAINT_FIELDS } from './paints.ts';
 
 export interface RenderOptions {
   depth: number;
   reducedFrom?: number;
+  collapseRepeats?: boolean;
 }
 
-const FIELD_ORDER = [
-  'layout',
-  'fills',
-  'strokes',
-  'strokeWeight',
-  'strokeWeights',
-  'strokeAlign',
-  'strokeDashes',
-  'effects',
-  'opacity',
-  'borderRadius',
-  'styles',
-  'componentId',
-  'componentProperties',
-  'componentPropertyReferences',
-  'textStyle',
-  'boldWeight',
-  'text',
-] as const satisfies readonly (keyof ElementBody)[];
+// Ссылка вместо детей усложняет чтение, поэтому она должна заметно сокращать ответ.
+const MIN_COLLAPSE_SAVING_CHARS = 200;
+const TRUNCATED = 'children=truncated';
 
-const STRUCTURAL_FIELDS = new Set(['id', 'name', 'type', 'template', 'children']);
 const STYLE_REF_FIELDS = ['layout', 'fills', 'strokes', 'effects', 'textStyle'] as const;
-const QUOTED_FIELDS = new Set(['name', 'text', 'description']);
 const INLINE_TEXT_STYLE = /\{(ts\d+)\}/g;
-
-const AUTO_GENERATED_NAME =
-  /^(?:Frame|Rectangle|Ellipse|Line|Vector|Group|Component|Instance|Polygon|Star|Text|Image|Slice|Section|Boolean|Union|Subtract|Intersect|Exclude|Arrow)\s+\d+$/;
-
-// Figma называет текстовые слои по их содержимому, и после правки текста имя
-// остаётся устаревшим. Текст и так выводится полем text.
-function isNoiseName(name: string, type: string | undefined): boolean {
-  return type === 'TEXT' || AUTO_GENERATED_NAME.test(name);
-}
-
-function maybeQuote(value: string): string {
-  return /[\s"=]/.test(value) ? JSON.stringify(value) : value;
-}
-
-function renderValue(key: string, value: unknown): string {
-  if (typeof value === 'string') {
-    return QUOTED_FIELDS.has(key) ? JSON.stringify(value) : maybeQuote(value);
-  }
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value);
-  }
-  return JSON.stringify(value);
-}
-
-function orderedKeys(fields: object): string[] {
-  const rest = Object.keys(fields).filter(
-    (key) => !STRUCTURAL_FIELDS.has(key) && !(FIELD_ORDER as readonly string[]).includes(key)
-  );
-  return [...FIELD_ORDER, ...rest];
-}
 
 function usedEntries<T>(record: Record<string, T>, used: Set<string>): [string, T][] {
   return Object.entries(record).filter(([key]) => used.has(key));
@@ -70,31 +25,23 @@ function renderDefinition(id: string, { id: _id, ...fields }: { id: string }): s
   return [id, ...renderFields(fields)].join(' ');
 }
 
-function renderFields(fields: object, keys: readonly string[] = Object.keys(fields)): string[] {
-  const values = fields as Record<string, unknown>;
-  const parts: string[] = [];
-  for (const key of keys) {
-    const value = values[key];
-    if (value !== undefined) {
-      parts.push(`${key}=${renderValue(key, value)}`);
-    }
-  }
-  return parts;
-}
-
 export class TreeWriter {
   readonly #design: SimplifiedDesign;
+  readonly #index: NodeIndex;
   readonly #options: RenderOptions;
   readonly #nodeLines: string[] = [];
   readonly #styles = new Set<string>();
   readonly #elements = new Set<string>();
   readonly #components = new Set<string>();
+  readonly #firstWithChildren = new Map<number, string>();
   #truncated = false;
+  #collapsed = false;
   #layeredPaints = false;
   #hasCrop = false;
 
-  constructor(design: SimplifiedDesign, options: RenderOptions) {
+  constructor(design: SimplifiedDesign, index: NodeIndex, options: RenderOptions) {
     this.#design = design;
+    this.#index = index;
     this.#options = options;
   }
 
@@ -134,6 +81,12 @@ export class TreeWriter {
         'Ноды с children=truncated содержат вложенные слои, запроси их через get_design.'
       );
     }
+    if (this.#collapsed) {
+      lines.push(
+        'У нод с children=same-as:#<id> вложенные слои такие же, как у ноды #<id>, но со своими id. ' +
+          'Их id можно получить, запросив саму ноду через get_design.'
+      );
+    }
     if (this.#layeredPaints) {
       lines.push('Слои в fills и strokes идут сверху вниз, как в CSS background.');
     }
@@ -150,33 +103,69 @@ export class TreeWriter {
   }
 
   #writeNode(node: SimplifiedNode, level: number): void {
-    const type = node.template ? this.#design.elements[node.template]?.type : node.type;
-    const parts = [`${'  '.repeat(level)}[${type ?? 'UNKNOWN'}]`];
-    if (node.name !== undefined && !isNoiseName(node.name, type)) {
-      parts.push(JSON.stringify(node.name));
-    }
-    parts.push(`#${node.id}`);
     if (node.template !== undefined) {
-      parts.push(`template=${node.template}`);
       this.#elements.add(node.template);
     }
-
-    parts.push(...renderFields(node, orderedKeys(node)));
     this.#collectRefs(node);
 
+    const line = '  '.repeat(level) + this.#index.line(node);
     const children = node.children ?? [];
-    const expand = children.length > 0 && level < this.#options.depth;
-    if (children.length > 0 && !expand) {
-      parts.push('children=truncated');
+    let suffix: string | undefined;
+    if (children.length > 0 && level >= this.#options.depth) {
+      suffix = TRUNCATED;
       this.#truncated = true;
+    } else if (children.length > 0) {
+      suffix = this.#sameAs(node, level);
+      this.#collapsed ||= suffix !== undefined;
     }
-    this.#nodeLines.push(parts.join(' '));
+    this.#nodeLines.push(suffix === undefined ? line : `${line} ${suffix}`);
 
-    if (expand) {
+    if (suffix === undefined) {
       for (const child of children) {
         this.#writeNode(child, level + 1);
       }
     }
+  }
+
+  #sameAs(node: SimplifiedNode, level: number): string | undefined {
+    if (!this.#options.collapseRepeats) {
+      return undefined;
+    }
+    const key = this.#index.childrenKey(node);
+    if (!this.#firstWithChildren.has(key)) {
+      this.#firstWithChildren.set(key, node.id);
+      return undefined;
+    }
+    return this.#reference(node, this.#expandedChars(node.children!, level + 1));
+  }
+
+  #reference(node: SimplifiedNode, expandedChars: number): string | undefined {
+    const first = this.#firstWithChildren.get(this.#index.childrenKey(node));
+    if (first === undefined) {
+      return undefined;
+    }
+    const reference = `children=same-as:#${first}`;
+    return expandedChars - reference.length >= MIN_COLLAPSE_SAVING_CHARS ? reference : undefined;
+  }
+
+  // Оценка размера развёрнутых детей с учётом ссылок на уже выведенные поддеревья.
+  #expandedChars(children: SimplifiedNode[], level: number): number {
+    let chars = 0;
+    for (const child of children) {
+      chars += 2 * level + this.#index.line(child).length + 1;
+      const grandchildren = child.children ?? [];
+      if (grandchildren.length === 0) {
+        continue;
+      }
+      if (level >= this.#options.depth) {
+        chars += TRUNCATED.length + 1;
+        continue;
+      }
+      const nested = this.#expandedChars(grandchildren, level + 1);
+      const reference = this.#reference(child, nested);
+      chars += reference === undefined ? nested : reference.length + 1;
+    }
+    return chars;
   }
 
   #collectRefs(body: ElementBody): void {

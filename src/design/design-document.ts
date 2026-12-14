@@ -9,6 +9,7 @@ import { ContentColors } from './content-colors.ts';
 import { rootLayoutExtractor } from './root-layout.ts';
 import { StyleRegistry } from './style-registry.ts';
 import { createTextExtractor } from './text-extractor.ts';
+import { NodeIndex } from './node-index.ts';
 import { TreeWriter, type RenderOptions } from './tree-writer.ts';
 import { createVisualsExtractor } from './visuals-extractor.ts';
 
@@ -42,10 +43,12 @@ function treeDepth(nodes: SimplifiedNode[]): number {
 export class DesignDocument {
   readonly #nodeId: string;
   readonly #design: SimplifiedDesign;
+  readonly #index: NodeIndex;
 
   private constructor(nodeId: string, design: SimplifiedDesign) {
     this.#nodeId = nodeId;
     this.#design = design;
+    this.#index = new NodeIndex(design);
   }
 
   static async fromExport({ nodeId, data }: ExportedDesign): Promise<DesignDocument> {
@@ -71,17 +74,21 @@ export class DesignDocument {
   }
 
   #render(options: RenderOptions): string {
-    return new TreeWriter(this.#design, options).write();
+    return new TreeWriter(this.#design, this.#index, options).write();
   }
 
   renderWithin(maxChars: number, depth?: number): string {
     const target = Math.min(depth ?? Infinity, treeDepth(this.#design.nodes));
 
-    let text = '';
+    let text = this.#render({ depth: target });
+    if (text.length <= maxChars) {
+      return text;
+    }
     for (let current = target; current >= 0; current--) {
       text = this.#render({
         depth: current,
         reducedFrom: current < target ? target : undefined,
+        collapseRepeats: true,
       });
       if (text.length <= maxChars) {
         return text;

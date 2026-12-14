@@ -6,6 +6,25 @@ import {
 } from '../../test/support/fixtures.ts';
 import { DesignDocument, DesignTooLargeError } from './design-document.ts';
 
+const root = (children: unknown[], styles: Record<string, unknown> = {}) =>
+  DesignDocument.fromExport({
+    nodeId: '1:1',
+    data: {
+      document: {
+        id: '1:1',
+        name: 'root',
+        type: 'FRAME',
+        visible: true,
+        absoluteBoundingBox: { x: 0, y: 0, width: 1000, height: 1000 },
+        children,
+      },
+      components: {},
+      componentSets: {},
+      styles,
+      schemaVersion: 0,
+    },
+  });
+
 describe('golden', () => {
   test.each(DESIGN_FIXTURES)('%s', async (name) => {
     const document = await DesignDocument.fromExport(await readDesignFixture(name));
@@ -124,25 +143,6 @@ test('схлопнутая иконка сохраняет видимые цве
 });
 
 describe('варианты именованного стиля', () => {
-  const root = (children: unknown[], styles: Record<string, unknown>) =>
-    DesignDocument.fromExport({
-      nodeId: '1:1',
-      data: {
-        document: {
-          id: '1:1',
-          name: 'root',
-          type: 'FRAME',
-          visible: true,
-          absoluteBoundingBox: { x: 0, y: 0, width: 1000, height: 1000 },
-          children,
-        },
-        components: {},
-        componentSets: {},
-        styles,
-        schemaVersion: 0,
-      },
-    });
-
   test('один градиентный стиль на нодах разных пропорций', async () => {
     const gradient = {
       type: 'GRADIENT_LINEAR',
@@ -266,5 +266,72 @@ describe('renderWithin', () => {
 
   test('если не влезает даже корень, бросает DesignTooLargeError', async () => {
     await expect(render(10)).rejects.toBeInstanceOf(DesignTooLargeError);
+  });
+});
+
+describe('схлопывание одинаковых поддеревьев', () => {
+  const box = { x: 0, y: 0, width: 100, height: 20 };
+  const frame = (id: string, name: string, children: unknown[]) => ({
+    id,
+    name,
+    type: 'FRAME',
+    visible: true,
+    absoluteBoundingBox: box,
+    children,
+  });
+  const text = (id: string, characters: string) => ({
+    id,
+    name: characters,
+    type: 'TEXT',
+    visible: true,
+    absoluteBoundingBox: box,
+    characters,
+    style: { fontFamily: 'Inter', fontWeight: 400, fontSize: 14 },
+  });
+  const rows = (prefix: string, last: string) =>
+    Array.from({ length: 6 }, (_, row) =>
+      text(`${prefix}${row}`, row === 5 ? last : `Строка ${row}`)
+    );
+  // Группы 1 и 2 одинаковые, поэтому в первой карточке вторая группа тоже схлопывается.
+  const card = (n: number, last = 'Итого') =>
+    frame(`${n}:0`, 'Card', [
+      frame(`${n}:1`, 'Group', rows(`${n}:1`, 'Итого')),
+      frame(`${n}:2`, 'Group', rows(`${n}:2`, 'Итого')),
+      ...[3, 4, 5, 6].map((group) =>
+        frame(`${n}:${group}`, `Group ${'x'.repeat(group)}`, rows(`${n}:${group}`, last))
+      ),
+    ]);
+
+  test('копия ссылается на первое вхождение, строка копии остаётся полной', async () => {
+    const document = await root([card(10), card(20)]);
+    const full = document.renderWithin(Infinity);
+
+    const text = document.renderWithin(full.length - 1);
+
+    expect(text).not.toContain('DEPTH');
+    expect(text).toMatch(/^У нод с children=same-as/m);
+    expect(text).toMatch(/"Group" #10:2 .*children=same-as:#10:1\n/);
+    expect(text).toMatch(/"Card" #20:0 template=\S+ children=same-as:#10:0\n/);
+    expect(text).not.toContain('#20:1');
+  });
+
+  test.each([
+    { case: 'текст отличается', depth: undefined },
+    { case: 'копии расходятся ниже среза глубины', depth: 2 },
+  ])('не схлопывает, если $case', async ({ depth }) => {
+    const document = await root([card(10), card(20, 'Итого: 5')]);
+    const uncollapsed = document.renderWithin(Infinity, depth);
+
+    const text = document.renderWithin(uncollapsed.length - 1, depth);
+
+    expect(text).not.toMatch(/#20:0 .*same-as/);
+  });
+
+  test('ответ, который помещается в лимит, не схлопывается', async () => {
+    const document = await root([card(10), card(20)]);
+    const full = document.renderWithin(Infinity);
+
+    expect(document.renderWithin(full.length)).toBe(full);
+    expect(full).not.toContain('same-as');
   });
 });
