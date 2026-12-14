@@ -1,0 +1,8 @@
+main_branch: main
+
+post_create:
+  - pnpm install --frozen-lockfile
+
+panes:
+  - command: <agent>
+    focus: true
