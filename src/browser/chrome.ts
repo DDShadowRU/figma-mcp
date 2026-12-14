@@ -12,9 +12,14 @@ export function launchChrome({ profileDir, headless, gpu }: ChromeOptions): Prom
     userDataDir: profileDir,
     headless,
     defaultViewport: headless ? { width: 1600, height: 900 } : null,
-    // Headless Chrome по умолчанию рендерит WebGL программно через SwiftShader.
-    // Без драйвера GPU с этим флагом WebGL пропадает совсем, фолбэка нет.
-    args: ['--password-store=basic', ...(gpu ? ['--enable-gpu'] : [])],
+    // Без WebGL Figma не открывает редактор и уводит на список файлов. Chrome больше
+    // не переходит на программный SwiftShader сам, без этого флага WebGL пропадает
+    // и без --enable-gpu, и с ним, если GPU не поднялся.
+    args: [
+      '--password-store=basic',
+      '--enable-unsafe-swiftshader',
+      ...(gpu ? ['--enable-gpu'] : []),
+    ],
     handleSIGINT: false,
     handleSIGTERM: false,
     handleSIGHUP: false,

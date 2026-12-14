@@ -2,16 +2,14 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Page } from 'puppeteer-core';
 import { describe, expect, test } from 'vitest';
 import { TabClosedError } from '../browser/tab-pool.ts';
-import { toolHandler } from '../mcp/tool-handler.ts';
 import {
   FigmaAuthError,
-  FigmaFileRedirectError,
   FigmaFileUnavailableError,
   FigmaLoadError,
   FigmaReadOnlyError,
 } from './errors.ts';
 import { FigmaTab } from './figma-tab.ts';
-import { FigmaTabLoader } from './figma-tab-loader.ts';
+import { FigmaTabLoader, type RedirectProbe } from './figma-tab-loader.ts';
 
 const FILE_KEY = 'TestFileKey0';
 
@@ -22,7 +20,12 @@ interface PageScript {
   redirectAfterPolls?: number;
   readyAfterPolls?: number;
   readOnly?: boolean;
+  redirectProbe?: RedirectProbe | Error;
 }
+
+const LIVE_SESSION: RedirectProbe = { webgl: 'ANGLE (NVIDIA)', sessionStatus: 200, loggedIn: true };
+const RECENTS_URL =
+  'https://www.figma.com/files/team/123/recents-and-sharing/recently-viewed?fuid=456';
 
 class FakePage {
   closed = false;
@@ -56,7 +59,13 @@ class FakePage {
     return [{ detached: false, evaluate: async () => ready }];
   }
 
-  async evaluate(): Promise<boolean> {
+  async evaluate(expression: string): Promise<unknown> {
+    if (expression.includes('/api/session/state')) {
+      const probe = this.#script.redirectProbe;
+      if (probe === undefined) throw new Error('redirectProbe не задан');
+      if (probe instanceof Error) throw probe;
+      return probe;
+    }
     return this.#script.readOnly ?? false;
   }
 
@@ -138,29 +147,44 @@ test('отмена из пула пробрасывает причину отм�
   expect(page.closed).toBe(true);
 });
 
-test.each([
-  { path: '/files', redirectAfterPolls: undefined },
-  { path: '/files/team/123/recents-and-sharing/recently-viewed?fuid=456', redirectAfterPolls: 2 },
-])(
-  'редирект на $path возвращает агенту ошибку с инструкцией входа',
-  async ({ path, redirectAfterPolls }) => {
-    const redirectTo = `https://www.figma.com${path}`;
+describe('редирект на список файлов', () => {
+  test.each([
+    {
+      case: 'при живой сессии без WebGL просит повторить, а не войти',
+      redirectProbe: { ...LIVE_SESSION, webgl: null },
+      error: FigmaLoadError,
+      details: ['session alive (HTTP 200)', 'webgl unavailable'],
+    },
+    {
+      case: 'без сессии просит войти',
+      redirectProbe: { ...LIVE_SESSION, sessionStatus: 202, loggedIn: null },
+      error: FigmaAuthError,
+      details: ['session logged-out (HTTP 202)', 'webgl ANGLE (NVIDIA)'],
+    },
+    {
+      case: 'при сбое запроса сессии просит повторить',
+      redirectProbe: { ...LIVE_SESSION, sessionStatus: null, loggedIn: null },
+      error: FigmaLoadError,
+      details: ['session unknown (HTTP failed)', 'webgl ANGLE (NVIDIA)'],
+    },
+    {
+      case: 'если проверка не выполнилась, просит повторить',
+      redirectProbe: new Error('Execution context was destroyed'),
+      error: FigmaLoadError,
+      details: ['проверка сессии не выполнилась'],
+    },
+  ])('$case', async ({ redirectProbe, error, details }) => {
     const { page, result } = open({
-      redirectTo,
-      redirectAfterPolls,
+      redirectTo: RECENTS_URL,
+      redirectAfterPolls: 2,
       readyAfterPolls: Infinity,
-    });
-    const handle = toolHandler('get_design', async () => {
-      await result;
-      return {};
+      redirectProbe,
     });
 
-    const response = await handle({});
-
-    expect(response).toEqual({
-      isError: true,
-      content: [{ type: 'text', text: new FigmaFileRedirectError([]).message }],
+    await expect(result).rejects.toBeInstanceOf(error);
+    await expect(result).rejects.toMatchObject({
+      details: [`redirect ${RECENTS_URL}`, ...details],
     });
     expect(page.closed).toBe(true);
-  }
-);
+  });
+});

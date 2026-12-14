@@ -8,14 +8,6 @@ export class FigmaAuthError extends PublicError {
   }
 }
 
-export class FigmaFileRedirectError extends PublicError {
-  override name = 'FigmaFileRedirectError';
-
-  constructor(details: string[]) {
-    super('Попроси пользователя повторно войти в Figma.', details);
-  }
-}
-
 export class FigmaReadOnlyError extends PublicError {
   override name = 'FigmaReadOnlyError';
 
