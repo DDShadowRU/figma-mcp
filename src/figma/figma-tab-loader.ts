@@ -13,6 +13,7 @@ import { FigmaTab, findPluginApiFrame } from './figma-tab.ts';
 import { fileUrl } from './identifiers.ts';
 
 const POLL_INTERVAL_MS = 500;
+const READ_ONLY_CHECK_INTERVAL_MS = 30_000;
 const SESSION_CHECK_TIMEOUT_MS = 5000;
 
 // Внутренний redux-стор Figma, не публичный API. Если он пропадёт или поменяется,
@@ -68,20 +69,27 @@ function sessionState({
 export interface FigmaTabLoaderOptions {
   loadTimeoutMs: number;
   pollIntervalMs?: number;
+  readOnlyCheckIntervalMs?: number;
 }
 
 export class FigmaTabLoader implements TabFactory<FigmaTab> {
   readonly #chrome: Pick<Chrome, 'newPage'>;
   readonly #loadTimeoutMs: number;
   readonly #pollIntervalMs: number;
+  readonly #readOnlyCheckIntervalMs: number;
 
   constructor(
     chrome: Pick<Chrome, 'newPage'>,
-    { loadTimeoutMs, pollIntervalMs = POLL_INTERVAL_MS }: FigmaTabLoaderOptions
+    {
+      loadTimeoutMs,
+      pollIntervalMs = POLL_INTERVAL_MS,
+      readOnlyCheckIntervalMs = READ_ONLY_CHECK_INTERVAL_MS,
+    }: FigmaTabLoaderOptions
   ) {
     this.#chrome = chrome;
     this.#loadTimeoutMs = loadTimeoutMs;
     this.#pollIntervalMs = pollIntervalMs;
+    this.#readOnlyCheckIntervalMs = readOnlyCheckIntervalMs;
   }
 
   async open(fileKey: string, signal: AbortSignal): Promise<FigmaTab> {
@@ -113,6 +121,7 @@ export class FigmaTabLoader implements TabFactory<FigmaTab> {
 
   async #waitForPluginApi(fileKey: string, page: Page, deadline: AbortSignal): Promise<FigmaTab> {
     const readOnly = readOnlyProbe(fileKey);
+    let nextReadOnlyCheck = Date.now() + this.#readOnlyCheckIntervalMs;
 
     for (;;) {
       deadline.throwIfAborted();
@@ -129,8 +138,11 @@ export class FigmaTabLoader implements TabFactory<FigmaTab> {
         return new FigmaTab(fileKey, page, frame);
       }
 
-      if ((await page.evaluate(readOnly).catch(() => false)) === true) {
-        throw new FigmaReadOnlyError(fileKey);
+      if (Date.now() >= nextReadOnlyCheck) {
+        if ((await page.evaluate(readOnly).catch(() => false)) === true) {
+          throw new FigmaReadOnlyError(fileKey);
+        }
+        nextReadOnlyCheck = Date.now() + this.#readOnlyCheckIntervalMs;
       }
 
       await sleep(this.#pollIntervalMs, undefined, { signal: deadline });

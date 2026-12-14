@@ -29,6 +29,7 @@ const RECENTS_URL =
 
 class FakePage {
   closed = false;
+  readOnlyChecks = 0;
   #url = 'about:blank';
   #polls = 0;
   readonly #script: PageScript;
@@ -66,6 +67,7 @@ class FakePage {
       if (probe instanceof Error) throw probe;
       return probe;
     }
+    this.readOnlyChecks++;
     return this.#script.readOnly ?? false;
   }
 
@@ -80,12 +82,12 @@ class FakePage {
 
 function open(
   script: PageScript,
-  { loadTimeoutMs = 1000, signal = new AbortController().signal } = {}
+  { loadTimeoutMs = 1000, readOnlyCheckIntervalMs = 0, signal = new AbortController().signal } = {}
 ) {
   const page = new FakePage(script);
   const loader = new FigmaTabLoader(
     { newPage: async () => page as unknown as Page },
-    { loadTimeoutMs, pollIntervalMs: 1 }
+    { loadTimeoutMs, pollIntervalMs: 1, readOnlyCheckIntervalMs }
   );
   return { page, result: loader.open(FILE_KEY, signal) };
 }
@@ -98,6 +100,14 @@ test('ждёт Plugin API и возвращает вкладку', async () => {
   expect(tab).toBeInstanceOf(FigmaTab);
   expect(tab.fileKey).toBe(FILE_KEY);
   expect(page.closed).toBe(false);
+});
+
+test('права на файл проверяются не на каждом опросе', async () => {
+  const { page, result } = open({ readyAfterPolls: 5 }, { readOnlyCheckIntervalMs: 60_000 });
+
+  await result;
+
+  expect(page.readOnlyChecks).toBe(0);
 });
 
 describe('ошибки закрывают страницу', () => {

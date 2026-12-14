@@ -26,7 +26,7 @@ export const DEBUG_API = z
 
 export const DESIGN_MAX_CHARS = 80_000;
 
-export const TAB_IDLE_TTL_MS = 10 * 60_000;
+export const TAB_IDLE_TTL_MS = 30 * 60_000;
 export const TAB_LOAD_TIMEOUT_MS = 90_000;
 
 export const PROFILE_DIR = resolve(
