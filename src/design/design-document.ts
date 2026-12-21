@@ -1,10 +1,7 @@
-import {
-  componentExtractor,
-  simplifyRawFigmaObject,
-  type SimplifiedDesign,
-} from 'figma-developer-mcp';
+import { simplifyRawFigmaObject, type SimplifiedDesign } from 'figma-developer-mcp';
 import { PublicError } from '../errors.ts';
 import type { ExportedDesign } from '../figma/figma-nodes.ts';
+import { componentPropertiesExtractor } from './component-properties.ts';
 import { ContentColors } from './content-colors.ts';
 import { rootLayoutExtractor } from './root-layout.ts';
 import { StyleRegistry } from './style-registry.ts';
@@ -62,7 +59,7 @@ export class DesignDocument {
       rootLayoutExtractor,
       createTextExtractor(styles),
       createVisualsExtractor(styles),
-      componentExtractor,
+      componentPropertiesExtractor,
       styles.extractor,
       contentColors.extractor,
     ];

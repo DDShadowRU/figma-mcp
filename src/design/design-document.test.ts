@@ -335,3 +335,62 @@ describe('схлопывание одинаковых поддеревьев', (
     expect(full).not.toContain('same-as');
   });
 });
+
+describe('свойства инстанса', () => {
+  const node = (id: string, type: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    name: id,
+    type,
+    visible: true,
+    absoluteBoundingBox: { x: 0, y: 0, width: 100, height: 20 },
+    ...extra,
+  });
+  const text = (id: string, characters: string, key: string, visible = true) =>
+    node(id, 'TEXT', {
+      visible,
+      characters,
+      style: { fontFamily: 'Inter', fontWeight: 400, fontSize: 14 },
+      componentPropertyReferences: { characters: key },
+    });
+
+  test('выводит только свойства, привязанные к слоям инстанса', async () => {
+    const document = await root([
+      node('1:2', 'INSTANCE', {
+        componentId: '9:1',
+        componentProperties: {
+          'Title#1:1': { type: 'TEXT', value: 'Заголовок' },
+          'Content#1:2': { type: 'TEXT', value: 'Мёртвый текст' },
+          'Hint#1:3': { type: 'TEXT', value: 'Скрытая подсказка' },
+          'Show hint#1:4': { type: 'BOOLEAN', value: false },
+          'Label#1:5': { type: 'TEXT', value: 'Кнопка' },
+          Size: { type: 'VARIANT', value: 'Large' },
+        },
+        children: [
+          text('1:3', 'Заголовок', 'Title#1:1'),
+          node('1:4', 'FRAME', {
+            visible: false,
+            componentPropertyReferences: { visible: 'Show hint#1:4' },
+            children: [text('1:5', 'Скрытая подсказка', 'Hint#1:3')],
+          }),
+          node('1:6', 'INSTANCE', {
+            componentId: '9:2',
+            componentProperties: { 'Label#7:1': { type: 'TEXT', value: 'Своя' } },
+            children: [text('1:7', 'Кнопка', 'Label#1:5')],
+          }),
+        ],
+      }),
+      node('2:1', 'INSTANCE', {
+        componentId: '9:1',
+        componentProperties: { 'Content#1:2': { type: 'TEXT', value: 'Мёртвый текст' } },
+      }),
+    ]);
+    const output = document.renderWithin(Infinity);
+
+    expect(output).toMatch(
+      /#1:2 .*componentProperties=\{"Title":"Заголовок","Show hint":false,"Label":"Кнопка"\}\n/
+    );
+    expect(output).toMatch(/#1:6 [^\n]*componentId=9:2\n/);
+    expect(output).not.toContain('Мёртвый текст');
+    expect(output).not.toMatch(/#2:1 .*componentProperties/);
+  });
+});
