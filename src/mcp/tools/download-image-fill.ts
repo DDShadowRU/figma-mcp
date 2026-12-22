@@ -4,7 +4,7 @@ import { fileKeySchema, imageRefSchema } from '../../figma/identifiers.ts';
 import { runBatch, toolHandler } from '../tool-handler.ts';
 import type { ToolDeps } from '../server.ts';
 
-const MAX_IMAGES = 5;
+const MAX_IMAGES = 20;
 
 const inputSchema = {
   fileKey: fileKeySchema.describe('Ключ файла Figma'),

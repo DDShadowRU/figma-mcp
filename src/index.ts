@@ -22,9 +22,7 @@ async function main(): Promise<void> {
   const tabs = new FigmaTabPool({
     factory: new FigmaTabLoader(chrome, { loadTimeoutMs: TAB_LOAD_TIMEOUT_MS }),
     idleTtlMs: TAB_IDLE_TTL_MS,
-    onEmpty: () => {
-      chrome.close().catch((error: unknown) => log(`browser close failed: ${formatError(error)}`));
-    },
+    onEmpty: () => void chrome.close(),
   });
   const nodes = new FigmaNodes(tabs);
   const images = new FigmaImages(tabs);

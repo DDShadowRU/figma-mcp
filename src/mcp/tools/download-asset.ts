@@ -9,7 +9,7 @@ import { toVectorDrawable, type VectorDrawable } from '../../images/vector-drawa
 import { runBatch, toolHandler } from '../tool-handler.ts';
 import type { ToolDeps } from '../server.ts';
 
-const MAX_NODES = 5;
+const MAX_NODES = 20;
 
 const inputSchema = {
   fileKey: fileKeySchema.describe('Ключ файла Figma'),

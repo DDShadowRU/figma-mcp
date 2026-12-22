@@ -1,4 +1,8 @@
+import { once } from 'node:events';
 import { launch, type Browser, type Page } from 'puppeteer-core';
+import { formatError, log } from '../logger.ts';
+
+const TERMINATE_TIMEOUT_MS = 5000;
 
 export interface ChromeOptions {
   profileDir: string;
@@ -26,6 +30,17 @@ export function launchChrome({ profileDir, headless, gpu }: ChromeOptions): Prom
   });
 }
 
+// SIGTERM даёт Chrome сохранить куки на диск. browser.close() без соединения сразу
+// шлёт SIGKILL, поэтому он только добивает процесс, который не вышел сам.
+async function terminate(browser: Browser): Promise<void> {
+  const child = browser.process();
+  if (child?.kill('SIGTERM')) {
+    const signal = AbortSignal.timeout(TERMINATE_TIMEOUT_MS);
+    await once(child, 'exit', { signal }).catch(() => {});
+  }
+  await browser.close();
+}
+
 export class Chrome {
   readonly #options: ChromeOptions;
   #browser?: Promise<Browser>;
@@ -45,12 +60,22 @@ export class Chrome {
       const browser = this.#launch();
       this.#browser = browser;
 
-      const forget = () => {
-        if (this.#browser === browser) {
-          this.#browser = undefined;
+      browser.then(
+        (instance) =>
+          // Соединение может оборваться и при живом Chrome, например после сна компьютера.
+          // Такой процесс держит профиль, и новый браузер с ним не запустится.
+          instance.once('disconnected', () => {
+            if (this.#browser === browser) {
+              log('browser connection lost, terminating chrome');
+              void this.close();
+            }
+          }),
+        () => {
+          if (this.#browser === browser) {
+            this.#browser = undefined;
+          }
         }
-      };
-      browser.then((instance) => instance.once('disconnected', forget), forget);
+      );
     }
 
     return this.#browser;
@@ -72,10 +97,9 @@ export class Chrome {
     const browser = this.#browser;
     if (browser) {
       this.#browser = undefined;
-      this.#closing = browser.then(
-        (instance) => instance.close(),
-        () => undefined
-      );
+      this.#closing = browser
+        .then(terminate, () => undefined)
+        .catch((error: unknown) => log(`browser close failed: ${formatError(error)}`));
     }
 
     return this.#closing;
